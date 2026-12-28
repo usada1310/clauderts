@@ -24,6 +24,9 @@ button:hover,button:focus-visible{background:var(--hot);color:#17261f}
 #menu{top:50%;left:50%;transform:translate(-50%,-50%);z-index:10;text-align:center;width:min(320px,85%);padding:18px}#menu h1{margin:0 0 6px}#menu button{display:block;width:100%}button:disabled{opacity:.4}
 #pause{top:50%;left:50%;transform:translate(-50%,-50%);z-index:11;text-align:center;width:min(260px,80%);padding:18px;display:none}#pause button{display:block;width:100%}
 #count{position:absolute;top:30%;left:0;right:0;text-align:center;font-size:96px;font-weight:bold;color:#fff;text-shadow:0 3px 8px #000;pointer-events:none}#editor{left:8px;top:56px;width:190px;max-height:55%;overflow:auto;display:none;z-index:5}#editor button{margin:4px 4px 0 0;padding:2px 8px}#editor textarea{width:95%;height:48px}
+#alert{position:absolute;left:8px;display:none;z-index:6;font-weight:bold;pointer-events:none;background:#d92d35;color:#fff;border:2px solid #fff;border-radius:10px;padding:8px 14px}#alert.on{animation:flash 2.2s forwards}
+@keyframes flash{0%,24%,48%{background:#d92d35;opacity:1}12%,36%{background:#ff9d2e}80%{opacity:1}100%{opacity:0}}
+.float{position:absolute;transform:translate(-50%,-100%);pointer-events:none;font-weight:bold;font-size:18px;color:#7dffea;text-shadow:0 0 3px #000,0 2px 4px #000;white-space:nowrap;z-index:4}
 #end{top:40%;left:50%;transform:translate(-50%,-50%);text-align:center;display:none;font-size:20px}
 </style></head><body>
 <div id="game"><canvas id="view"></canvas><div id="box"></div><div id="cur"></div>
@@ -33,7 +36,7 @@ button:hover,button:focus-visible{background:var(--hot);color:#17261f}
 <canvas class="p" id="map" width="128" height="128"></canvas>
 <div class="p" id="menu"><h1>Crystal Front</h1><button id="solo">Single player</button><button id="host" disabled>Host 1v1</button><button id="host3" disabled>Host 1v1v1</button><button id="host4" disabled>Host 2v2</button><button id="mapedit">Map editor</button><label id="custom" style="display:none"><input type="checkbox" id="usemap"> Play on my custom map</label><p id="mpmsg">Connecting to multiplayer…</p><div id="join" style="display:none"><input id="code" placeholder="Game code" maxlength="5"><button id="joinbtn">Connect</button></div><div id="games"></div></div>
 <div class="p" id="pause"><b id="ptitle"></b><button id="resume">Resume</button><button id="quit"></button></div>
-<div id="count"></div><div class="p" id="editor"><b>Map editor</b><div id="tools"></div><label><input type="checkbox" id="mirror" checked> Mirror both sides</label><br><button id="msave">Save</button><button id="mplay">Play</button><button id="mclear">Reset</button><br><textarea id="mcode" placeholder="Map code"></textarea><button id="mcopy">Show code</button><button id="mload">Load code</button></div>
+<div id="count"></div><div id="alert"></div><div class="p" id="editor"><b>Map editor</b><div id="tools"></div><label><input type="checkbox" id="mirror" checked> Mirror both sides</label><br><button id="msave">Save</button><button id="mplay">Play</button><button id="mclear">Reset</button><br><textarea id="mcode" placeholder="Map code"></textarea><button id="mcopy">Show code</button><button id="mload">Load code</button></div>
 <div class="p" id="end"><div id="endt"></div><button onclick="location.reload()">Play again</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -64,8 +67,8 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(124,124),new THREE.MeshLambe
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;R.shadowMap.enabled=true;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0015;Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,far:160});scene.add(ground);
 
 const COL=[0x2f6fdb,0xd8483e,0x35a853,0x8e5bd6];
-const DEF={hq:{pop:6,hp:1000,arm:1,s:6},barracks:{hp:400,arm:1,s:6,cost:150,build:15},armory:{hp:350,arm:1,s:6,cost:200,build:20,req:'barracks'},
- vehiclearmory:{hp:350,arm:1,s:6,cost:200,build:20,req:'factory'},reactor:{hp:150,arm:-1,s:4,cost:75,build:18},factory:{hp:500,arm:1,s:6,cost:200,build:25,req:'barracks'},
+const DEF={hq:{pop:6,hp:1000,arm:1,s:6},barracks:{hp:400,arm:1,s:6,cost:150,build:15},armory:{hp:400,arm:1,s:6,cost:200,build:20,req:'barracks'},
+ vehiclearmory:{hp:400,arm:1,s:6,cost:200,build:20,req:'factory'},reactor:{hp:150,arm:-1,s:4,cost:75,build:18},factory:{hp:500,arm:1,s:6,cost:200,build:25,req:'barracks'},
  specops:{hp:350,arm:1,s:6,cost:200,build:22,req:'armory'},tech:{hp:350,arm:1,s:6,cost:200,en:50,build:25,req:'barracks'},
  dorm:{pop:6,hp:300,arm:0,s:4,cost:75,build:12},
  wall:{hp:250,arm:2,s:2,cost:10,build:10},
@@ -73,8 +76,8 @@ const DEF={hq:{pop:6,hp:1000,arm:1,s:6},barracks:{hp:400,arm:1,s:6,cost:150,buil
  rifle:{from:'barracks',en:0,hp:60,arm:0,r:.7,cost:60,time:6,speed:5.5,dmg:4,hits:2,range:9,rate:.8,delay:.25},
  shotgun:{from:'barracks',en:15,hp:60,arm:0,r:.75,cost:45,time:8,speed:7.15,dmg:2,hits:6,range:4,rate:1,delay:.15},
  sniper:{from:'barracks',en:30,hp:50,arm:0,r:.65,cost:45,time:11,speed:5,dmg:14,hits:1,range:16,rate:2.8,delay:1.2,vsInf:5},
- lighttank:{from:'factory',tank:1,hp:180,arm:2,r:1.2,cost:150,en:50,time:14,speed:6.5,dmg:18,hits:1,range:10,rate:1.6,delay:1},
- heavytank:{from:'factory',tank:1,hp:400,arm:3,r:1.6,cost:300,en:150,time:24,speed:3.5,dmg:60,hits:1,range:12,rate:3,delay:1.5,splash:3,req:'vehiclearmory',minRange:4},
+ lighttank:{from:'factory',tank:1,hp:180,arm:2,r:1.8,cost:150,en:50,time:14,speed:6.5,dmg:18,hits:1,range:10,rate:1.6,delay:1},
+ heavytank:{from:'factory',tank:1,hp:400,arm:3,r:2.4,cost:300,en:150,time:24,speed:3.5,dmg:60,hits:1,range:12,rate:3,delay:1.5,splash:3,req:'vehiclearmory',minRange:4},
  smg:{from:'specops',en:25,hp:60,arm:0,r:.7,cost:60,time:9,speed:7.15,dmg:1,hits:3,vsInf:4,range:7,rate:.8,delay:.15},
  rocket:{from:'specops',en:45,hp:60,arm:0,r:.7,cost:90,time:12,speed:5,dmg:25,hits:1,vsVeh:25,splash:2,range:10,rate:2.5,delay:.6,req:'tech'}};
 for(const k in DEF)if(DEF[k].speed)DEF[k].pop=k=='heavytank'?4:k=='lighttank'?2:1;
@@ -85,7 +88,7 @@ DEF.rifle.burst=DEF.smg.burst=1;
 for(const k in DEF)if(DEF[k].s)DEF[k].r=DEF[k].s/2;
 const CFG={baseIncome:8,hqBonus:1.5,attackBonus:1,armorPerLevel:1,minHit:1,reactorRate:2,upgradeEnergy:75,upgradeEnergyStep:50,upgradeCost:150,upgradeCostStep:100,researchTime:20,researchTimeStep:10,pointBonus:1,captureTime:5,enemySpawn:15,enemyBuild:45,firstWave:120};
 const DEFAULTS_CLEAN=JSON.stringify({DEF,CFG});
-try{const v=JSON.parse(null);if(!v.v)for(const k of['shotgun','sniper'])if(v.DEF[k]){delete v.DEF[k].cost;delete v.DEF[k].en}if(!(v.v>=4))for(const k in v.DEF){const o=v.DEF[k];if(!o.speed)delete o.arm;else if(k!='lighttank'&&k!='heavytank')delete o.speed;if(k=='reactor')delete o.hp}if(!(v.v>=5)&&v.DEF.rocket)delete v.DEF.rocket.splash;if(!(v.v>=6))for(const k of['reactor','turret'])if(v.DEF[k])delete v.DEF[k].cost;if(!(v.v>=7)){if(v.DEF.sniper){delete v.DEF.sniper.cost;delete v.DEF.sniper.en}if(v.DEF.lighttank)delete v.DEF.lighttank.arm}if(!(v.v>=8))for(const[k,f]of[['sniper','sight'],['turret','sight'],['wall','build']])if(v.DEF[k])delete v.DEF[k][f];if(!(v.v>=9)){delete v.CFG.pointBonus;for(const[k,...f]of[['hq','pop'],['dorm','pop','cost'],['reactor','cost','hp'],['factory','cost'],['tech','cost','en'],['sniper','sight'],['turret','sight'],['shotgun','delay']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x]}for(const k in v.DEF){delete v.DEF[k].s;delete v.DEF[k].r}if(!(v.v>=11))for(const[k,...f]of[['dorm','arm'],['turret','dmg','rate','hp','arm'],['hq','hp'],['heavytank','range','rate','hp'],['lighttank','rate','hp'],['sniper','speed'],['smg','speed']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=10)&&v.DEF.heavytank){delete v.DEF.heavytank.range;delete v.DEF.heavytank.pop}if(!(v.v>=12))for(const[k,...f]of[['smg','cost'],['sniper','hp'],['rocket','cost','en'],['wall','hp']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=13)){if(v.DEF.sniper)delete v.DEF.sniper.dmg;if(v.DEF.rocket)delete v.DEF.rocket.hp}if(!(v.v>=14)){if(v.DEF.rocket)delete v.DEF.rocket.hp;if(v.DEF.heavytank)delete v.DEF.heavytank.minRange}if(!(v.v>=15))for(const k in v.DEF)if(k!='sniper'&&v.DEF[k].speed)delete v.DEF[k].sight;for(const k in v.DEF)Object.assign(DEF[k],v.DEF[k]);Object.assign(CFG,v.CFG)}catch(e){}
+try{const v=JSON.parse(null);if(!v.v)for(const k of['shotgun','sniper'])if(v.DEF[k]){delete v.DEF[k].cost;delete v.DEF[k].en}if(!(v.v>=4))for(const k in v.DEF){const o=v.DEF[k];if(!o.speed)delete o.arm;else if(k!='lighttank'&&k!='heavytank')delete o.speed;if(k=='reactor')delete o.hp}if(!(v.v>=5)&&v.DEF.rocket)delete v.DEF.rocket.splash;if(!(v.v>=6))for(const k of['reactor','turret'])if(v.DEF[k])delete v.DEF[k].cost;if(!(v.v>=7)){if(v.DEF.sniper){delete v.DEF.sniper.cost;delete v.DEF.sniper.en}if(v.DEF.lighttank)delete v.DEF.lighttank.arm}if(!(v.v>=8))for(const[k,f]of[['sniper','sight'],['turret','sight'],['wall','build']])if(v.DEF[k])delete v.DEF[k][f];if(!(v.v>=9)){delete v.CFG.pointBonus;for(const[k,...f]of[['hq','pop'],['dorm','pop','cost'],['reactor','cost','hp'],['factory','cost'],['tech','cost','en'],['sniper','sight'],['turret','sight'],['shotgun','delay']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x]}for(const k in v.DEF){delete v.DEF[k].s;delete v.DEF[k].r}if(!(v.v>=11))for(const[k,...f]of[['dorm','arm'],['turret','dmg','rate','hp','arm'],['hq','hp'],['heavytank','range','rate','hp'],['lighttank','rate','hp'],['sniper','speed'],['smg','speed']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=10)&&v.DEF.heavytank){delete v.DEF.heavytank.range;delete v.DEF.heavytank.pop}if(!(v.v>=12))for(const[k,...f]of[['smg','cost'],['sniper','hp'],['rocket','cost','en'],['wall','hp']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=13)){if(v.DEF.sniper)delete v.DEF.sniper.dmg;if(v.DEF.rocket)delete v.DEF.rocket.hp}if(!(v.v>=14)){if(v.DEF.rocket)delete v.DEF.rocket.hp;if(v.DEF.heavytank)delete v.DEF.heavytank.minRange}if(!(v.v>=15))for(const k in v.DEF)if(k!='sniper'&&v.DEF[k].speed)delete v.DEF[k].sight;if(!(v.v>=16))for(const k of['armory','vehiclearmory'])if(v.DEF[k])delete v.DEF[k].hp;for(const k in v.DEF)Object.assign(DEF[k],v.DEF[k]);Object.assign(CFG,v.CFG)}catch(e){}
 
 let nid=0,ents=[],sel=[],money=50,energy=0,vatk=0,varm=0,barm=0,buildTimer=0,buildCount=0,grid,hqLvl=0,atk=0,arm=0,foeTimer=0,wave=3,time=0,over=false,placing=null,ghost,zones=[];
 const groups={};let attackMode=false;
@@ -147,7 +150,7 @@ function hpBar(m,e,w,y){const g=e.hpg=new THREE.Group();g.position.y=y;m.add(g);
 function add(kind,team,x,z,built=true){const d=DEF[kind],m=model(kind,team);m.position.set(x,0,z);scene.add(m);
  const e={kind,team,m,pos:m.position,r:d.r,max:d.hp,hp:built?d.hp:d.hp*.1,a:0,prog:built?1:0,order:null,cd:0,aim:0,aimT:0,pose:0,kick:0,carry:0,queue:[],t:0};
  {const ring=new THREE.Mesh(new THREE.RingGeometry(d.r+.2,d.r+.45,24),new THREE.MeshBasicMaterial({color:0xffd166}));ring.rotation.x=-Math.PI/2;ring.position.y=d.s?.55:.24;ring.visible=false;m.add(ring);e.ring=ring;
-  e.bar=hpBar(m,e,d.r*2,kind=='hq'?8:kind=='wall'?3.2:d.speed?(d.tank?3:2.8):d.s==6?6.6:5.4);
+  e.bar=hpBar(m,e,d.r*2,kind=='hq'?8:kind=='wall'?3.2:d.speed?(d.tank?d.r*1.9:2.8):d.s==6?6.6:5.4);
   if(!d.speed){e.pbar=new THREE.Mesh(Box(d.r*2,.18,.18),new THREE.MeshBasicMaterial({color:0xffffff}));e.pbar.position.y=e.hpg.position.y-.45;e.pbar.visible=false;m.add(e.pbar)}}
  if(!d.speed)navVer++;e.id=++nid;ents.push(e);return e}
 const isUnit=e=>!!DEF[e.kind].speed;
@@ -233,7 +236,7 @@ function drawOrders(){const pts=[[],[],[]];
  dots.forEach((d,i)=>{d.geometry.dispose();d.geometry=new THREE.BufferGeometry().setFromPoints(pts[i])})}
 const shots=[];
 const pelletGeo=new THREE.SphereGeometry(.13,6,4),rocketGeo=new THREE.SphereGeometry(.35,8,6);
-function shot(a,b){if(!seen(a)&&!seen(b))return;const from=a.pos.clone().setY(1.1),to=b.pos.clone().setY(1.2),k=a.kind;
+function shot(a,b){if(!seen(a)&&!seen(b))return;const from=a.pos.clone().setY(DEF[a.kind].tank?DEF[a.kind].r*1.22:1.1),to=b.pos.clone().setY(1.2),k=a.kind;
  if(k=='shotgun'||DEF[k].splash){const n=k=='shotgun'?6:1,life=k=='shotgun'?.18:.25,sp=k=='shotgun'?2:0;
   for(let i=0;i<n;i++){const l=new THREE.Mesh(k=='shotgun'?pelletGeo:rocketGeo,new THREE.MeshBasicMaterial({color:k=='shotgun'?0xffd23f:0xff6a2a}));l.position.copy(from);
    const v=new THREE.Vector3((to.x-from.x+(Math.random()-.5)*sp)/life,(to.y-from.y+(Math.random()-.5)*sp*.4)/life,(to.z-from.z+(Math.random()-.5)*sp)/life);scene.add(l);shots.push({l,t:life,v,boom:DEF[k].splash&&{p:to,r:DEF[k].splash}})}return}
@@ -243,11 +246,11 @@ function capture(dt){for(const c of points){const here=ents.filter(e=>isUnit(e)&
  if(c.v>0&&c.by>=0&&isFoe(c.by,t)){c.v=Math.max(0,c.v-dt/CFG.captureTime);if(!c.v)c.owner=-1}else{c.by=c.owner>=0?c.owner:t;c.v=Math.min(1,c.v+dt/CFG.captureTime);if(c.v>=1)c.owner=c.by}}}
 const flat=(geo,color)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color}));m.rotation.x=-Math.PI/2;scene.add(m);return m};
 const PC=[0xffffff,0x3b82ff,0xff4d45,0x35d05a,0xb46cff];
-function drawPoints(){for(const c of points){if(!c.ring){c.ring=flat(new THREE.RingGeometry(4.6,5,40),PC[0]);c.fill=flat(new THREE.CircleGeometry(4.4,40),PC[0]);c.pole=new THREE.Mesh(Box(.2,4,.2),new THREE.MeshBasicMaterial({color:0x444455}));c.flag=new THREE.Mesh(Box(1.6,1,.1),new THREE.MeshBasicMaterial({color:PC[0]}));scene.add(c.pole);scene.add(c.flag);
+function drawPoints(){for(const c of points){if(!c.ring){c.ring=flat(new THREE.RingGeometry(4.6,5,40),PC[0]);c.fill=flat(new THREE.CircleGeometry(4.4,40),PC[0]);c.pole=new THREE.Mesh(Box(.2,4,.2),new THREE.MeshBasicMaterial({color:0x444455}));c.flag=new THREE.Mesh(Box(1.6,1,.1),new THREE.MeshBasicMaterial({color:PC[0]}));c.edge=new THREE.Mesh(Box(1.9,1.3,.06),new THREE.MeshBasicMaterial({color:0x1d1830}));c.edge.position.set(c.x+.9,3.4,c.z-.06);scene.add(c.edge);scene.add(c.pole);scene.add(c.flag);
    c.ring.position.set(c.x,.14,c.z);c.fill.position.set(c.x,.12,c.z);c.pole.position.set(c.x,2,c.z);c.flag.position.set(c.x+.9,3.4,c.z)}
   const found=true,see=lit(c.x,c.z);
   c.known=c.owner;
-  for(const m of[c.ring,c.fill,c.pole,c.flag])m.visible=found;
+  for(const m of[c.ring,c.fill,c.pole,c.flag,c.edge])m.visible=found;
   const col=PC[pidx(c.known)];c.ring.material.color.setHex(col);c.flag.material.color.setHex(col);
   c.fill.visible=found&&see&&c.v!=0;c.fill.scale.set(Math.abs(c.v)||.01,Math.abs(c.v)||.01,1);c.fill.material.color.setHex(PC[c.by>=0?real(c.by)+1:0]);
   if(c.owner!=c.last){if(c.owner==0)say(`Point captured: +${CFG.pointBonus} crystals per second.`);else if(c.last==0)say('You lost a capture point.');c.last=c.owner}}}
@@ -272,7 +275,7 @@ const bases=ents.filter(e=>e.team==1&&!isUnit(e));
  const army=ents.filter(e=>e.team==1&&isUnit(e)&&!e.order);
  if(time>CFG.firstWave&&army.length>=Math.min(wave,Math.max(3,cap(1)-2))){const h=ents.find(e=>e.team==0&&e.kind=='hq');for(const s of army)s.order={t:'amove',x:h.pos.x,z:h.pos.z};wave++}}
 
-const afford=(c,n=0)=>{if(money<c||energy<n){say(`Need ${c} crystals${n?' and '+n+' energy':''}.`);return false}money-=c;energy-=n;return true};
+const afford=(c,n=0)=>{if(money<c||energy<n){warn(`Not enough resources: need ${c} crystals${n?' and '+n+' energy':''}.`);return false}money-=c;energy-=n;return true};
 const cost=k=>afford(DEF[k].cost,DEF[k].en);
 const own=()=>sel.filter(e=>!e.team);
 let sub='',tabI=0,lastGroup='',lastTap=0;
@@ -418,10 +421,10 @@ const SUBS={prod:['Production',['barracks','factory','specops','reactor','dorm']
 const cancellable=()=>own().find(e=>e.prog<1)||own().filter(e=>e.queue.length).sort((a,b)=>b.queue.length-a.queue.length)[0]||own().find(e=>e.research);
 const cap=t=>ents.reduce((n,e)=>n+(e.team==t&&!isUnit(e)&&e.prog>=1?DEF[e.kind].pop||0:0),0);
 const used=t=>ents.reduce((n,e)=>e.team!=t?n:n+(isUnit(e)?DEF[e.kind].pop:e.queue.reduce((m,u)=>m+DEF[u].pop,0)),0);
-const room4=u=>used(0)+DEF[u].pop<=cap(0)||(say('Population cap reached. Build a dormitory.'),false);
+const room4=u=>used(0)+DEF[u].pop<=cap(0)||(warn('Population cap reached. Build a dormitory.'),false);
 const UP=new THREE.Vector3(0,1,0),corpses=[];let paused=false;
 function die(e){if(!isUnit(e)&&mode=='guest'&&e.prog<1)return scene.remove(e.m);if(e.pbar)e.pbar.visible=false;e.fall=0;if(e.hpg)e.hpg.visible=false;if(e.ring)e.ring.visible=false;e.m.rotation.order='YXZ';corpses.push(e)}
-function animate(dt){for(const e of ents){const bar=e.m.userData.barrel;if(bar){e.kick=Math.max(0,e.kick-dt*3);bar.position.z=bar.userData.z-e.kick*e.kick*(e.kind=='heavytank'?.9:.5)}
+function animate(dt){for(const e of ents){const bar=e.m.userData.barrel;if(bar){e.kick=Math.max(0,e.kick-dt*3);bar.position.z=bar.userData.z-e.kick*e.kick*(e.kind=='heavytank'?1.35:.75)}
   const gun=e.m.userData.gun;if(!gun)continue;e.aimT-=dt;e.kick=Math.max(0,e.kick-dt*9);const b=e.volley;
   if(b&&dt&&(b.t-=dt)<=0){if(b.v.hp>0){shot(e,b.v);e.kick=1;if(b.real)damage(e,b.v,1/DEF[e.kind].hits,true)}b.t=.12;if(--b.n<=0)e.volley=null}
   if(dt){const d=Math.hypot(e.pos.x-(e.lx??e.pos.x),e.pos.z-(e.lz??e.pos.z));e.lx=e.pos.x;e.lz=e.pos.z;e.walk=(e.walk||0)+((d>dt?1:0)-(e.walk||0))*Math.min(1,dt*10);e.phase=(e.phase||0)+d*4.5;
@@ -438,7 +441,14 @@ function give(u,o,add){if(add&&u.order&&u.order.t!='hold'&&!(u.order.auto&&!u.or
 function togglePause(){if(!mode||over)return;const el=$('pause'),open=el.style.display!='block';el.style.display=open?'block':'none';paused=open&&mode=='solo';$('ptitle').style.display='block';
  if(open){const net=mode=='host'||mode=='guest';$('ptitle').textContent=net?'Menu (the match continues)':'Paused';$('quit').textContent=net?'Resign':'Quit to main menu';if(document.pointerLockElement)document.exitPointerLock()}}
 $('resume').onclick=togglePause;$('quit').onclick=()=>{if(mode=='solo'||mode=='edit')return location.reload();togglePause();act({a:'resign'})};
-function act(a){if(paused||count>0||mode=='edit')return;a.ids=own().map(e=>e.id);a.shift=!!(keys.ShiftLeft||keys.ShiftRight);if(mode=='guest'){pend.push({n:++cn,a});flush()}else run(a)}
+function warn(t){if(quiet)return;const el=$('alert');el.textContent=t;el.style.top=$('top').offsetHeight+16+'px';el.style.display='block';el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
+const floats=[];
+function float(x,z,text){const el=document.createElement('div');el.className='float';el.textContent=text;$('game').appendChild(el);floats.push({x,z,el,t:0})}
+function drawFloats(dt){for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;const v=new THREE.Vector3(f.x,2+f.t*1.6,f.z).project(cam);f.el.style.left=(v.x+1)/2*cv.clientWidth+'px';f.el.style.top=(1-v.y)/2*cv.clientHeight+'px';f.el.style.opacity=Math.min(1,2.2-f.t);if(f.t>2.2){f.el.remove();floats.splice(i,1)}}}
+function price(a){if(a.a=='train'||a.a=='build'){const d=DEF[a.u||a.k];return[d.cost,d.en||0]}if(a.a=='hq')return[150+hqLvl*100,0];if(a.a=='up'){if(a.n=='siege')return[50,100];const l={atk,arm,vatk,varm,barm}[UPK[a.n]];return[CFG.upgradeCost+l*CFG.upgradeCostStep,CFG.upgradeEnergy+l*CFG.upgradeEnergyStep]}}
+function act(a){if(paused||count>0||mode=='edit')return;a.ids=own().map(e=>e.id);
+ if(mode=='guest'){const c=price(a);if(c&&(money<c[0]||energy<c[1]))return warn(`Not enough resources: need ${c[0]} crystals${c[1]?' and '+c[1]+' energy':''}.`)}
+ if(a.a=='cancel'){const b=cancellable();if(b&&b.prog<1){const en=Math.floor((DEF[b.kind].en||0)*.8);float(b.pos.x,b.pos.z,`+${Math.floor(DEF[b.kind].cost*.8)} crystals${en?', +'+en+' energy':''}`)}}a.shift=!!(keys.ShiftLeft||keys.ShiftRight);if(mode=='guest'){pend.push({n:++cn,a});flush()}else run(a)}
 function run(a,remote){const us=a.ids.map(byId).filter(e=>e&&!e.team),units=us.filter(isUnit),t=byId(a.tid),n=Math.ceil(Math.sqrt(units.length||1));
  const spot=i=>({x:a.x+(i%n-(n-1)/2)*1.6,z:a.z+Math.floor(i/n)*1.6});
  if(a.a=='cmd'||a.a=='amove'){units.forEach((u,i)=>give(u,t&&isFoe(t.team,0)?{t:'attack',e:t}:{t:a.a=='cmd'?'move':'amove',...spot(i)},a.shift));
@@ -514,7 +524,7 @@ function terrMesh(k,x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.a
  return g}
 function applyMap(map,m){for(const e of ents)scene.remove(e.m);ents=[];sel=[];for(const t of terr)scene.remove(t.m);
  terr=map.t.map(([k,x,z])=>({k,x,z,m:terrMesh(k,x,z)}));navVer++;
- for(const c of points)if(c.ring)for(const o of[c.ring,c.fill,c.pole,c.flag])scene.remove(o);
+ for(const c of points)if(c.ring)for(const o of[c.ring,c.fill,c.pole,c.flag,c.edge])scene.remove(o);
  points.splice(0,points.length,...(m=='edit'?map.p:pts(map)).map(([x,z])=>({x,z,v:0,owner:-1,last:-1})));
  vis.fill(0);explored.fill(m=='edit'?1:0);fog.visible=m!='edit';fogT=0;
  (m=='guest'?[]:starts(map).slice(0,m=='host'?np:m=='solo'?2:4)).forEach(([x,z],t)=>{add('hq',t,x,z);if(m=='edit')return;const dx=x<0?1:-1,dz=z<0?1:-1;for(const i of[5,7])add('rifle',t,x+dx*i,z+dz*6);if(t&&m=='solo')add('barracks',t,x+dx*8,z-dz*2)})}
@@ -551,7 +561,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
   const mine=ents.some(e=>e.kind=='hq'&&!isFoe(e.team,0)),theirs=ents.some(e=>e.kind=='hq'&&isFoe(e.team,0));
   if(!over&&(!mine||!theirs)){over=true;$('endt').textContent=theirs?'Your headquarters fell.':'Victory! The enemy base is destroyed.';$('end').style.display='block'}}
  animate(paused?0:dt);for(let i=shots.length-1;i>=0;i--){const q=shots[i];if(paused)continue;if(q.v)q.l.position.addScaledVector(q.v,dt);if((q.t-=dt)<=0){scene.remove(q.l);if(q.own)q.l.geometry.dispose();shots.splice(i,1);if(q.boom)boom(q.boom)}}
- updateFog(dt);drawPoints();drawOrders();if(ghost){if(cur.on){const g=groundAt({clientX:cur.x,clientY:cur.y});if(g)ghost.position.copy(snap(g))}tint()}hud();drawMap();R.render(scene,cam)}
+ updateFog(dt);drawPoints();drawFloats(paused?0:dt);drawOrders();if(ghost){if(cur.on){const g=groundAt({clientX:cur.x,clientY:cur.y});if(g)ghost.position.copy(snap(g))}tint()}hud();drawMap();R.render(scene,cam)}
 say('Click the map to lock the cursor (Esc frees it). Select your HQ to build.');
 requestAnimationFrame(loop);
 </script></body></html>
