@@ -17,7 +17,8 @@ canvas#view{display:block;width:100%;height:100%;touch-action:none}
 button{font:inherit;background:transparent;color:var(--ink);border:2px solid var(--edge);border-radius:4px;padding:5px 10px;margin:6px 6px 0 0;cursor:pointer}
 button:hover,button:focus-visible{background:var(--hot);color:#17261f}
 #box{position:absolute;border:1px solid var(--hot);background:#ffd16630;display:none;pointer-events:none}
-#cur{position:absolute;width:12px;height:16px;background:#fff;border:1px solid #000;clip-path:polygon(0 0,100% 65%,50% 68%,30% 100%);pointer-events:none;display:none;z-index:9}
+canvas#view{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='28'%3E%3Cpath d='M2 2L19 18H11.5L8 26L2 2Z' fill='white' stroke='%23111' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2,default}
+#cur{position:absolute;width:22px;height:28px;margin:-2px 0 0 -2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='28'%3E%3Cpath d='M2 2L19 18H11.5L8 26L2 2Z' fill='white' stroke='%23111' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E");pointer-events:none;display:none;z-index:9}
 #admin{right:8px;top:56px;width:250px;max-height:60%;overflow:auto;display:none;z-index:5}
 #admin label{display:flex;justify-content:space-between;gap:8px}#admin input{width:70px}
 #groups button{margin:0 4px 0 0;padding:0 8px}
@@ -27,6 +28,7 @@ button:hover,button:focus-visible{background:var(--hot);color:#17261f}
 #alert{position:absolute;left:8px;display:none;z-index:6;font-weight:bold;pointer-events:none;background:#d92d35;color:#fff;border:2px solid #fff;border-radius:10px;padding:8px 14px}#alert.on{animation:flash 2.2s forwards}
 @keyframes flash{0%,24%,48%{background:#d92d35;opacity:1}12%,36%{background:#ff9d2e}80%{opacity:1}100%{opacity:0}}
 .float{position:absolute;transform:translate(-50%,-100%);pointer-events:none;font-weight:bold;font-size:18px;color:#7dffea;text-shadow:0 0 3px #000,0 2px 4px #000;white-space:nowrap;z-index:4}
+#menu{max-height:92%;overflow:auto}#menu #colors button{display:inline-block;width:30px;height:30px;margin:4px;padding:0;border-radius:50%}#colors button:disabled{opacity:.18}
 #end{top:40%;left:50%;transform:translate(-50%,-50%);text-align:center;display:none;font-size:20px}
 </style></head><body>
 <div id="game"><canvas id="view"></canvas><div id="box"></div><div id="cur"></div>
@@ -34,7 +36,13 @@ button:hover,button:focus-visible{background:var(--hot);color:#17261f}
 <div class="p" id="admin"></div>
 <div class="p" id="cmd"><div id="info"></div><div id="btns"></div></div>
 <canvas class="p" id="map" width="128" height="128"></canvas>
-<div class="p" id="menu"><h1>Crystal Front</h1><button id="solo">Single player</button><button id="host" disabled>Host 1v1</button><button id="host3" disabled>Host 1v1v1</button><button id="host4" disabled>Host 2v2</button><button id="mapedit">Map editor</button><label id="custom" style="display:none"><input type="checkbox" id="usemap"> Play on my custom map</label><p id="mpmsg">Connecting to multiplayer…</p><div id="join" style="display:none"><input id="code" placeholder="Game code" maxlength="5"><button id="joinbtn">Connect</button></div><div id="games"></div></div>
+<div class="p" id="menu"><h1>Crystal Front</h1>
+<div id="s-main"><button id="tosingle">Single player</button><button id="tomulti">Multiplayer</button></div>
+<div id="s-single" style="display:none"><button id="solo">Start game</button><button id="mapedit">Map editor</button><button id="back1">Back</button></div>
+<div id="s-multi" style="display:none"><button id="tohost">Host</button><button id="tojoin">Join</button><button id="back2">Back</button></div>
+<div id="s-host" style="display:none"><button id="host" disabled>1v1</button><button id="host3" disabled>1v1v1</button><button id="host4" disabled>2v2</button><button id="back3">Back</button></div>
+<label id="custom" style="display:none"><input type="checkbox" id="usemap"> Play on my custom map</label>
+<p id="mpmsg">Connecting to multiplayer…</p><div id="s-join" style="display:none"><div id="join" style="display:none"><input id="code" placeholder="Game code" maxlength="5"><button id="joinbtn">Connect</button></div><div id="games"></div><button id="back4">Back</button></div><div id="lobby" style="display:none"><p id="lplayers" style="white-space:pre-line;text-align:left"></p><div id="colors"></div><label>Faction <select id="faction"><option value="0">Academy</option><option value="1" disabled>Second faction (coming soon)</option></select></label><button id="ready">Ready</button><button id="begin">Start match</button><button id="leave">Leave lobby</button></div></div>
 <div class="p" id="pause"><b id="ptitle"></b><button id="resume">Resume</button><button id="quit"></button></div>
 <div id="count"></div><div id="alert"></div><div class="p" id="editor"><b>Map editor</b><div id="tools"></div><label><input type="checkbox" id="mirror" checked> Mirror both sides</label><br><button id="msave">Save</button><button id="mplay">Play</button><button id="mclear">Reset</button><br><textarea id="mcode" placeholder="Map code"></textarea><button id="mcopy">Show code</button><button id="mload">Load code</button></div>
 <div class="p" id="end"><div id="endt"></div><button onclick="location.reload()">Play again</button></div></div>
@@ -46,7 +54,7 @@ function peerRoom(){if(!window.Peer)return null;const on={},PRE='crystalfront-';
  const list=()=>[{peer:me,sameTab:true,presence:{}}];
  const msg=t=>$('mpmsg').textContent=t;
  function wire(c){conns.push(c);c.on('data',m=>on[m.t]&&on[m.t]({data:m.d,peer:c.peer,sameTab:false}));c.on('close',()=>peersFn({peers:list(),left:[{peer:c.peer}]}))}
- const room={emit:async(t,d)=>{for(const c of conns)if(c.open&&(!d.to||d.to===c.peer))c.send({t,d})},on:(t,f)=>on[t]=f,peers:list,onPeers:f=>{peersFn=f},
+ const room={leave:()=>{const old=node,open=conns.splice(0);node=null;setTimeout(()=>{open.forEach(c=>c.close());old&&old.destroy()},300)},emit:async(t,d)=>{for(const c of conns)if(c.open&&(!d.to||d.to===c.peer))c.send({t,d})},on:(t,f)=>on[t]=f,peers:list,onPeers:f=>{peersFn=f},
   presence:async p=>{if(!p.host||node)return;const code=Math.random().toString(36).slice(2,7).toUpperCase();node=new Peer(PRE+code);
    node.on('open',id=>{me=id;msg('Your game code is '+code+'. Send it to your opponent and keep this tab visible.')});
    node.on('connection',c=>{if(conns.length>2)return c.close();wire(c)});node.on('error',e=>msg('Connection error: '+e.type))}};
@@ -87,7 +95,7 @@ const DEF={hq:{pop:6,hp:1000,arm:1,s:6},barracks:{hp:400,arm:1,s:6,cost:150,buil
  shotgun:{from:'barracks',en:15,hp:60,arm:0,r:.75,cost:45,time:8,speed:7.15,dmg:2,hits:6,range:4,rate:1,delay:.15},
  sniper:{from:'barracks',en:30,hp:50,arm:0,r:.65,cost:45,time:11,speed:5,dmg:14,hits:1,range:16,rate:2.8,delay:1.2,vsInf:5},
  lighttank:{from:'factory',tank:1,hp:180,arm:2,r:1.8,cost:150,en:50,time:14,speed:6.5,dmg:18,hits:1,range:10,rate:1.6,delay:1},
- heavytank:{from:'factory',tank:1,hp:400,arm:3,r:2.4,cost:300,en:150,time:24,speed:3.5,dmg:60,hits:1,range:12,rate:3,delay:1.5,splash:3,req:'vehiclearmory',minRange:4},
+ heavytank:{from:'factory',tank:1,hp:400,arm:3,r:2.4,cost:300,en:150,time:24,speed:3.5,dmg:60,hits:1,range:12,rate:3,delay:1.5,splash:3,req:'vehiclearmory',minRange:2},
  smg:{from:'specops',en:25,hp:60,arm:0,r:.7,cost:60,time:9,speed:7.15,dmg:1,hits:3,vsInf:4,range:7,rate:.8,delay:.15},
  rocket:{from:'specops',en:45,hp:60,arm:0,r:.7,cost:90,time:12,speed:5,dmg:25,hits:1,vsVeh:25,splash:2,range:10,rate:2.5,delay:.6,req:'tech'}};
 for(const k in DEF)if(DEF[k].speed)DEF[k].pop=k=='heavytank'?4:k=='lighttank'?2:1;
@@ -311,8 +319,11 @@ const cell=(x,z)=>Math.max(0,Math.min(N-1,Math.floor(x+62)))+N*Math.max(0,Math.m
 const gapR=r=>r<1?.5:r<2?1.5:r-.2;let boxes=[],gap=.5;
 function useNav(r){gap=gapR(r);let n=navs[gap];if(!n||n.v!==navVer){n=navs[gap]={v:navVer,g:new Uint8Array(N*N),b:[...ents.filter(e=>!isUnit(e)).map(e=>[e.pos.x,e.pos.z,e.r]),...terr.map(t=>[t.x,t.z,1])]};
   for(const[bx,bz,h]of n.b){const H=h+gap;for(let x=bx-H-1;x<=bx+H+1;x++)for(let z=bz-H-1;z<=bz+H+1;z++){const c=cell(x,z);if(Math.abs(c%N-61.5-bx)<H-.01&&Math.abs((c/N|0)-61.5-bz)<H-.01)n.g[c]=1}}}nav=n.g;boxes=n.b}
-function spawnSpot(b,r,to){useNav(r);const base=to?Math.atan2(to.x-b.pos.x,to.z-b.pos.z):b.pos.z<0?0:Math.PI;
- for(let i=0;i<16;i++){const a=base+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/8,sn=Math.sin(a),cs=Math.cos(a);for(let k=0;k<4;k++){const d=(b.r+gap+.8)/Math.max(Math.abs(sn),Math.abs(cs))+k*1.5,x=b.pos.x+sn*d,z=b.pos.z+cs*d;if(Math.abs(x)<61&&Math.abs(z)<61&&!nav[cell(x,z)])return[x,z]}}
+function spawnSpot(b,r,to){useNav(r);let dx=to?to.x-b.pos.x:0,dz=to?to.z-b.pos.z:b.pos.z<0?1:-1;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+ for(let ring=0;ring<4;ring++){const H=b.r+gap+.55+ring*(r*2+.2),n=Math.max(1,Math.floor(2*H/(r*2+.15))),list=[];
+  for(let i=0;i<n;i++){const t=-H+2*H*i/n;for(const[ox,oz]of[[t,H],[H,-t],[-t,-H],[-H,t]]){const x=b.pos.x+ox,z=b.pos.z+oz;if(Math.abs(x)<61&&Math.abs(z)<61&&!nav[cell(x,z)])list.push([x,z,(ox*dx+oz*dz)/Math.hypot(ox,oz)])}}
+  if(!list.length)continue;list.sort((a,c)=>c[2]-a[2]);
+  const spot=list.find(([x,z])=>!ents.some(u=>isUnit(u)&&Math.hypot(u.pos.x-x,u.pos.z-z)<u.r+r))||list[0];return[spot[0],spot[1]]}
  return[b.pos.x,b.pos.z+b.r+1.5]}
 function clear(x0,z0,x1,z1,stop){const l=Math.hypot(x1-x0,z1-z0),L=l-stop;if(L<=0)return true;const dx=(x1-x0)/l,dz=(z1-z0)/l;
  for(const[bx,bz,h]of boxes){const H=h+gap-.05;if(Math.abs(x0-bx)<H&&Math.abs(z0-bz)<H)continue;let lo=0,hi=L;
@@ -373,7 +384,7 @@ function updateFog(dt){if(mode=='edit')return;if((fogT-=dt)<=0){fogT=.15;vis.fil
   for(const e of ents)if(!isFoe(e.team,0)&&e.kind!='wall'){const R=e.prog<1?e.r+3:DEF[e.kind].sight;for(let x=e.pos.x-R;x<=e.pos.x+R;x+=2)for(let z=e.pos.z-R;z<=e.pos.z+R;z+=2)if(Math.hypot(x-e.pos.x,z-e.pos.z)<=R){const c=fcell(x,z);vis[c]=explored[c]=1}}
   for(const d of corpses)if(!isFoe(d.team,0)&&d.kind!='wall')for(let x=d.pos.x-6;x<=d.pos.x+6;x+=2)for(let z=d.pos.z-6;z<=d.pos.z+6;z+=2)if(Math.hypot(x-d.pos.x,z-d.pos.z)<=6){const c=fcell(x,z);vis[c]=explored[c]=1}
   fx.clearRect(0,0,62,62);for(let c=0;c<3844;c++)if(!vis[c]){fx.fillStyle=explored[c]?'rgba(10,8,25,.5)':'#000';fx.fillRect(c%62,c/62|0,1,1)}fogTex.needsUpdate=true}
- for(const t of terr)t.m.visible=!!explored[fcell(t.x,t.z)];for(const e of ents){const v=seen(e);if(v)e.known=1;if(!isUnit(e)&&!!e.dim===v){e.dim=!v;e.m.traverse(m=>{const c=m.material&&m.material.color;if(!c)return;const u=m.userData;if(u.base===undefined)u.base=c.getHex();c.setHex(u.base);if(!v)c.multiplyScalar(.55)})}e.m.visible=v||!!e.known&&!isUnit(e);if(e.hpg)e.hpg.visible=v&&!(e.kind=='wall'&&e.hp>=e.max);if(!v&&e.pbar)e.pbar.visible=false}if(sel.some(e=>!e.m.visible))setSel(sel.filter(e=>e.m.visible))}
+ for(const t of terr){t.m.visible=!!explored[fcell(t.x,t.z)];const v=lit(t.x,t.z);if(t.k<2&&!!t.dim===v){t.dim=!v;t.m.traverse(m=>{const c=m.material&&m.material.color;if(!c)return;const u=m.userData;if(u.base===undefined)u.base=c.getHex();c.setHex(u.base);if(!v)c.multiplyScalar(.55)})}}for(const e of ents){const v=seen(e);if(v)e.known=1;if(!isUnit(e)&&!!e.dim===v){e.dim=!v;e.m.traverse(m=>{const c=m.material&&m.material.color;if(!c)return;const u=m.userData;if(u.base===undefined)u.base=c.getHex();c.setHex(u.base);if(!v)c.multiplyScalar(.55)})}e.m.visible=v||!!e.known&&!isUnit(e);if(e.hpg)e.hpg.visible=v&&!(e.kind=='wall'&&e.hp>=e.max);if(!v&&e.pbar)e.pbar.visible=false}if(sel.some(e=>!e.m.visible))setSel(sel.filter(e=>e.m.visible))}
 const tooClose=(e,v)=>dist(e,v)-v.r-e.r<(DEF[e.kind].minRange||0);
 const threat=x=>isUnit(x)||x.kind=='turret';
 function engage(e,v,dt){if(tooClose(e,v))return;e.engaged=true;e.aimT=.5;e.aim+=dt;if(e.aim>=(DEF[e.kind].delay||0)&&e.cd<=0)fire(e,v)}
@@ -395,6 +406,7 @@ const shots=[];
 const pelletGeo=new THREE.SphereGeometry(.13,6,4),rocketGeo=new THREE.SphereGeometry(.32,8,6),flashGeo=new THREE.SphereGeometry(.22,6,5);
 function shot(a,b){if(!seen(a)&&!seen(b))return;const from=a.pos.clone().setY(DEF[a.kind].tank?DEF[a.kind].r*1.22:1.12),to=b.pos.clone().setY(1.2),k=a.kind;
  const fl=new THREE.Mesh(flashGeo,new THREE.MeshBasicMaterial({color:0xfff6a8,transparent:true,opacity:.9}));
+ if((k=='smg'||k=='rifle')&&a.volley){const side=(a.volley.n-(DEF[k].hits+1)/2)*(k=='smg'?.55:.28),dx=to.x-from.x,dz=to.z-from.z,l=Math.hypot(dx,dz)||1;to.x+=dz/l*side;to.z-=dx/l*side}
  const dir=to.clone().sub(from).normalize();fl.position.copy(from).addScaledVector(dir,.65);scene.add(fl);shots.push({l:fl,t:.06});
  if(k=='shotgun'||DEF[k].splash){const n=k=='shotgun'?6:1,life=k=='shotgun'?.18:.25,sp=k=='shotgun'?2:0;
   for(let i=0;i<n;i++){const l=new THREE.Mesh(k=='shotgun'?pelletGeo:rocketGeo,new THREE.MeshBasicMaterial({color:k=='shotgun'?0xffd23f:0xff6a2a}));l.position.copy(from);
@@ -416,7 +428,7 @@ function drawPoints(){for(const c of points){if(!c.ring){c.ring=flat(new THREE.R
   if(c.owner!=c.last){if(c.owner==0)say(`Point captured: +${CFG.pointBonus} crystals per second.`);else if(c.last==0)say('You lost a capture point.');c.last=c.owner}}}
 function separate(){for(const a of ents){if(!isUnit(a))continue;const R=gapR(a.r);
  const out=(bx,bz,h)=>{const H=h+R,dx=a.pos.x-bx,dz=a.pos.z-bz;if(Math.abs(dx)>=H||Math.abs(dz)>=H)return;if(Math.abs(dx)>Math.abs(dz))a.pos.x=bx+Math.sign(dx)*H;else a.pos.z=bz+(Math.sign(dz)||1)*H};
- for(const b of ents){if(a===b||!isUnit(b))continue;const dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z,d=Math.hypot(dx,dz)||.01,min=a.r+b.r;if(d>=min)continue;
+ for(const b of ents){if(a===b||!isUnit(b))continue;let dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;if(!dx&&!dz){dx=Math.sin(a.id)*.01;dz=Math.cos(a.id)*.01}const d=Math.hypot(dx,dz),min=a.r+b.r;if(d>=min)continue;
   const ours=a.team==b.team,share=a.moved&&!b.moved?(ours?.8:1):!a.moved&&b.moved?(ours?.2:0):.5,q=(min-d)*share,side=!ours&&a.moved?q*.7:0;if(ours&&!b.order)a.bumped=true;
   a.pos.x+=dx/d*q-dz/d*side;a.pos.z+=dz/d*q+dx/d*side}
  for(const b of ents)if(!isUnit(b))out(b.pos.x,b.pos.z,b.r);for(const t of terr)out(t.x,t.z,1);
@@ -617,8 +629,11 @@ function act(a){if(paused||count>0||mode=='edit')return;a.ids=own().map(e=>e.id)
  if(mode=='guest'){const c=price(a);if(c&&(money<c[0]||energy<c[1]))return warn(`Not enough resources: need ${c[0]} crystals${c[1]?' and '+c[1]+' energy':''}.`)}
  if(a.a=='cancel'){const b=cancellable();if(b&&b.prog<1){const en=Math.floor((DEF[b.kind].en||0)*.8);float(b.pos.x,b.pos.z,`+${Math.floor(DEF[b.kind].cost*.8)} crystals${en?', +'+en+' energy':''}`)}}a.shift=!!(keys.ShiftLeft||keys.ShiftRight);if(mode=='guest'){pend.push({n:++cn,a});flush()}else run(a)}
 function run(a,remote){const us=a.ids.map(byId).filter(e=>e&&!e.team),units=us.filter(isUnit),t=byId(a.tid),n=Math.ceil(Math.sqrt(units.length||1));
- const S=Math.max(1.6,...units.map(u=>u.r*2+.6)),spot=i=>({x:a.x+(i%n-(n-1)/2)*S,z:a.z+Math.floor(i/n)*S});
- if(a.a=='cmd'||a.a=='amove'){units.forEach((u,i)=>give(u,t&&isFoe(t.team,0)?{t:'attack',e:t}:{t:a.a=='cmd'?'move':'amove',...spot(i)},a.shift));
+ const places=new Map(),grid=(list,S,x,z)=>{const c=Math.ceil(Math.sqrt(list.length)),rows=Math.ceil(list.length/c);list.forEach((u,i)=>places.set(u,{x:x+(i%c-(c-1)/2)*S,z:z+(Math.floor(i/c)-(rows-1)/2)*S}))};
+ const big=units.filter(u=>DEF[u.kind].tank),small=units.filter(u=>!DEF[u.kind].tank),S=Math.max(1.6,...big.map(u=>u.r*2+.6));grid(small,1.6,a.x,a.z);
+ if(big.length){let ox=0,oz=0;if(small.length){const dx=units.reduce((t,u)=>t+u.pos.x,0)/units.length-a.x,dz=units.reduce((t,u)=>t+u.pos.z,0)/units.length-a.z,l=Math.hypot(dx,dz)||1,off=Math.ceil(Math.sqrt(small.length))*.8+Math.ceil(Math.sqrt(big.length))*S/2+.5;ox=dx/l*off;oz=l>1?dz/l*off:off}grid(big,S,a.x+ox,a.z+oz)}
+ const spot=u=>places.get(u);
+ if(a.a=='cmd'||a.a=='amove'){units.forEach((u,i)=>give(u,t&&isFoe(t.team,0)?{t:'attack',e:t}:{t:a.a=='cmd'?'move':'amove',...spot(u)},a.shift));
   if(a.a=='cmd')for(const b of us)if(['barracks','factory','specops'].includes(b.kind))b.rally={x:a.x,z:a.z}}
  if(a.a=='cancel'){const sel0=sel;sel=us;const b=cancellable();sel=sel0;if(!b)return;const refund=(c,n=0)=>{money+=c;energy+=n};
   if(b.prog<1){refund(Math.floor(DEF[b.kind].cost*.8),Math.floor((DEF[b.kind].en||0)*.8));b.hp=0;scene.remove(b.m);ents=ents.filter(e=>e!==b);navVer++;if(!quiet)setSel(sel.filter(e=>e!==b))}else if(b.queue.length){const u=b.queue.pop();refund(DEF[u].cost,DEF[u].en);if(!b.queue.length)b.t=0}else{refund(b.research.c,b.research.n);b.research=null}sig=null;return}
@@ -644,7 +659,7 @@ function hostStep(dt){for(let g=1;g<np;g++){P[g].money+=(CFG.baseIncome+P[g].hqL
  for(const e of ents){ids.push(e.id);const x=row(e),str=JSON.stringify(x),old=sent[e.id];if(ready2&&old&&(old.str===str||now-old.at<0)&&now-old.at<1000)continue;sent[e.id]={str,at:now};
   if(size+str.length>3000){chunks.push([]);size=0}chunks[chunks.length-1].push(x);size+=str.length+1}
  seq++;for(const e of chunks)room.emit('snap',{s:seq,e}).catch(()=>{});
- guests.forEach((to,i)=>{const g=i+1;room.emit('snap',{to,s:seq,e:[],ids,slot:g,ally,n:np,p:Object.values(P[g]).map(Math.floor),cp:points.map(c=>[r1(c.v),c.owner,c.by??-1]),ack:acks[g]||0,ts:tsIn[g]&&tsIn[g]+now-tsAt[g]}).catch(()=>{})});
+ guests.forEach((to,i)=>{const g=i+1;room.emit('snap',{to,s:seq,e:[],ids,slot:g,ally,n:np,col:colors,p:Object.values(P[g]).map(Math.floor),cp:points.map(c=>[r1(c.v),c.owner,c.by??-1]),ack:acks[g]||0,ts:tsIn[g]&&tsIn[g]+now-tsAt[g]}).catch(()=>{})});
  if(!ready2){room.emit('snap',{bal:{d:DEF,c:CFG}}).catch(()=>{});const n=Math.ceil(curMap.t.length/150)||1;
   for(let i=0;i<n;i++)room.emit('snap',{map:{i,n,s:starts(curMap),p:pts(curMap),t:curMap.t.slice(i*150,i*150+150)}}).catch(()=>{})}}
 function applySnap(rows,ids){const have=new Map(ents.map(e=>[e.id,e])),keys=K();
@@ -659,25 +674,28 @@ const flush=()=>room.emit('cmd',{to:peer,ready:1,ts:performance.now(),q:pend.sli
 function guestStep(dt){for(const e of ents){const f=Math.min(1,dt*12);e.pos.x+=(e.tx-e.pos.x)*f;e.pos.z+=(e.tz-e.pos.z)*f}
  if((sendT-=dt)<=0){sendT=.25;flush()}
  if(time-got>6)say('Connection to the host lost.')}
-function start(m){mode=m;count=3;if(m!='guest'){applyMap(curMap,m);const[a,b]=curMap.s[0];focus.x=a;focus.z=b}$('menu').style.display='none';if(m!='solo'){$('adm').style.display='none';$('admin').style.display='none'}say(m=='solo'?'Click your headquarters to build a barracks.':`You are ${['blue','red','green','purple'][slot]}. Click your headquarters to build.`)}
+function start(m){mode=m;count=3;setColors(m=='host'||m=='guest'?colors:[0,1,2,3]);if(m!='guest'){applyMap(curMap,m);const[a,b]=curMap.s[0];focus.x=a;focus.z=b}$('menu').style.display='none';if(m!='solo'){$('adm').style.display='none';$('admin').style.display='none'}say(m=='solo'?'Click your headquarters to build a barracks.':`You are ${PN[colors[slot]].toLowerCase()}. Click your headquarters to build.`)}
 function onSnap(msg){const d=msg.data;if(hosting||!peer||msg.peer!==peer||!d||d.to&&d.to!==room.peers().find(p=>p.sameTab)?.peer)return;
  if(d.bal){for(const k in d.bal.d)Object.assign(DEF[k],d.bal.d[k]);Object.assign(CFG,d.bal.c);return}
  if(d.map){const m=d.map;mparts[m.i]=m.t;if(Object.keys(mparts).length==m.n)gmap={s:m.s,p:m.p,t:Array.from({length:m.n},(_,i)=>mparts[i]).flat()};return}
+ if(d.lob){if(!mode){lob=d.lob;inLobby=lob.list.some(p=>p.id===myId());renderLobby()}return}
+ if(d.closed){if(!mode)leaveLobby('The host closed the lobby.');return}
+ if(d.full){if(!inLobby){peer=null;$('mpmsg').textContent='That lobby is full.'}return}
  if(d.s<seq)return;seq=d.s;
- if(mode!='guest'){for(const r of d.e)pre[r[0]]=r;if(!gmap||!d.ids||!d.ids.every(id=>pre[id]))return;slot=d.slot;ally=d.ally;np=d.n;start('guest');applyMap({s:[],p:gmap.p,t:gmap.t},'guest');setSel([]);[focus.x,focus.z]=gmap.s[slot];applySnap(d.ids.map(id=>pre[id]))}
+ if(mode!='guest'){for(const r of d.e)pre[r[0]]=r;if(!gmap||!d.ids||!d.ids.every(id=>pre[id]))return;slot=d.slot;ally=d.ally;np=d.n;colors=d.col;start('guest');applyMap({s:[],p:gmap.p,t:gmap.t},'guest');setSel([]);[focus.x,focus.z]=gmap.s[slot];applySnap(d.ids.map(id=>pre[id]))}
  got=time;if(d.p){[money,energy,hqLvl,atk,arm,vatk,varm,barm,siege]=d.p;pend=pend.filter(c=>c.n>d.ack);d.cp.forEach(([v,o,by],i)=>{Object.assign(points[i],{v,owner:o<0?-1:sw(o,slot),by:by<0?-1:sw(by,slot)})});if(d.ts)ping=Math.round(performance.now()-d.ts)}
  applySnap(d.e,d.ids)}
 function onCmd(msg){const d=msg.data;if(!d||msg.sameTab)return;
- if(hosting&&!mode&&d.join&&d.to===room.peers().find(p=>p.sameTab)?.peer&&!guests.includes(msg.peer)){guests.push(msg.peer);if(guests.length==np-1){room.presence({host:null});start('host')}else $('mpmsg').textContent=`Waiting for players: ${guests.length+1} of ${np}.`}
+ if(hosting&&!mode&&lob&&d.to===myId()&&(d.join||d.lob||d.leave))return hostCmd(msg,d);
  const g=guests.indexOf(msg.peer)+1;if(mode=='host'&&g){if(d.ready)rdy[g]=true;if(d.ts){tsIn[g]=d.ts;tsAt[g]=performance.now()}for(const c of d.q||[])if(c.n>(acks[g]||0)){acks[g]=c.n;asGuest(g,()=>run(c.a,true))}}}
 $('solo').onclick=()=>{pickMap();start('solo')};
-for(const[id,n,al]of[['host',2,[0,1,2,3]],['host3',3,[0,1,2,3]],['host4',4,[0,1,0,1]]])$(id).onclick=()=>{if(!room||hosting)return;pickMap();np=n;ally=al;hosting=true;room.presence({host:true});$('mpmsg').textContent=`Waiting for players: 1 of ${n}. Keep this tab visible.`};
+for(const[id,n,al]of[['host',2,[0,1,2,3]],['host3',3,[0,1,2,3]],['host4',4,[0,1,0,1]]])$(id).onclick=()=>{if(!room||hosting)return;pickMap();openLobby(n,al)};
 async function connect(){room=await window.claude?.use?.('room')||window.peerRoom?.();if(!room){$('mpmsg').textContent='Multiplayer is not available in this view.';return}
  $('mpmsg').textContent='Host a game, or join one listed below.';$('host').disabled=$('host3').disabled=$('host4').disabled=false;
  room.on('cmd',onCmd,()=>{});room.on('snap',onSnap,()=>{});
- room.onPeers(({peers,left})=>{if(mode=='host')for(const l of left){const g=guests.indexOf(l.peer)+1;if(g)for(const e of ents)if(e.team==g&&e.kind=='hq')e.hp=0}
+ room.onPeers(({peers,left})=>{lobbyLeft(left);if(mode=='host')for(const l of left){const g=guests.indexOf(l.peer)+1;if(g)for(const e of ents)if(e.team==g&&e.kind=='hq')e.hp=0}
   if(mode=='guest'&&left.some(p=>p.peer===peer)){over=true;$('endt').textContent='Your opponent left the game.';$('end').style.display='block'}
-  const list=$('games');list.innerHTML='';for(const p of peers)if(p.presence.host&&!p.sameTab){const b=document.createElement('button');b.textContent='Join game '+p.peer.slice(0,4);b.onclick=()=>{hosting=false;room.presence({host:null});peer=p.peer;const ask=()=>{if(!mode){room.emit('cmd',{to:peer,join:1}).catch(()=>{$('mpmsg').textContent='You need Contributor access to play. Ask the owner.'});setTimeout(ask,1000)}};ask()};list.appendChild(b)}},()=>{})}
+  const list=$('games');list.innerHTML='';for(const p of peers)if(p.presence.host&&!p.sameTab){const b=document.createElement('button');b.textContent='Join game '+p.peer.slice(0,4);b.onclick=()=>{hosting=false;room.presence({host:null});peer=p.peer;const ask=()=>{if(!mode&&!inLobby&&peer){room.emit('cmd',{to:peer,join:1}).catch(()=>{$('mpmsg').textContent='You need Contributor access to play. Ask the owner.'});setTimeout(ask,1000)}};ask()};list.appendChild(b)}},()=>{})}
 connect();
 const DMAP={s:[[-39,39],[39,-39],[-39,-39],[39,39]],p:[[0,0],[-39,-39],[39,39]],t:[]};
 const starts=m=>[...m.s,...DMAP.s.slice(m.s.length)],pts=m=>m===DMAP&&np>2?[[0,0],[0,-39],[0,39]]:m.p;
@@ -712,8 +730,42 @@ $('mcopy').onclick=()=>$('mcode').value=JSON.stringify(edMap);
 $('mload').onclick=()=>{try{const m=JSON.parse($('mcode').value);if(m.s.length<2||!Array.isArray(m.p))throw 0;m.t=m.t.slice(0,300);applyMap(m,'edit');edMap=m}catch(e){say('That map code is not valid.')}};
 $('mplay').onclick=()=>{saveMap();curMap=edMap;$('editor').style.display='none';if(isAdmin)$('adm').style.display='';start('solo')};
 $('mapedit').onclick=openEditor;
-if(savedMap())$('custom').style.display='block';
+
 const pickMap=()=>{curMap=$('usemap').checked&&savedMap()||DMAP};
+const PAL=[0x2f6fdb,0xd8483e,0x35a853,0x8e5bd6,0xf08c24,0xe8c62a,0x22b8c9,0xe667a8],PN=['Blue','Red','Green','Purple','Orange','Yellow','Cyan','Pink'],css=v=>'#'+PAL[v].toString(16).padStart(6,'0');
+let colors=[0,1,2,3],lob=null,inLobby=false,lobTimer=0;
+const setColors=c=>c.forEach((v,i)=>{COL[i]=PAL[v];MC[i]=css(v);PC[i+1]=PAL[v]});
+const myId=()=>room.peers().find(p=>p.sameTab)?.peer;
+const myIndex=()=>hosting?0:lob.list.findIndex(p=>p.id===myId());
+const swatches=PN.map((name,v)=>{const b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);b.style.background=css(v);b.onclick=()=>change({color:v});$('colors').appendChild(b);return b});
+function showScreen(name){for(const [k,id]of[['main','s-main'],['single','s-single'],['multi','s-multi'],['host','s-host'],['join','s-join'],['lobby','lobby']])$(id).style.display=k==name?'block':'none';
+ $('custom').style.display=(name=='single'||name=='host')&&savedMap()?'block':'none';$('mpmsg').style.display=name=='main'||name=='single'?'none':'block'}
+function leaveLobby(note){if(mode)return;const was=hosting,in1=inLobby||was;
+ if(room){if(was){clearInterval(lobTimer);if(lob)room.emit('snap',{closed:1}).catch(()=>{});room.presence({host:null})}else if(peer)room.emit('cmd',{to:peer,leave:1}).catch(()=>{});if(room.leave){room.leave();$('games').innerHTML=''}}
+ lob=null;inLobby=false;hosting=false;peer=null;guests=[];seq=0;gmap=null;mparts={};
+ if(in1)showScreen(was?'host':'join');if(room)$('mpmsg').textContent=note||'Host a game, or join one.'}
+for(const [id,to]of[['tosingle','single'],['tomulti','multi'],['tohost','host'],['tojoin','join'],['back1','main'],['back2','main'],['back3','multi'],['back4','multi']])$(id).onclick=()=>{if(id=='back4')leaveLobby();showScreen(to)};
+$('leave').onclick=()=>leaveLobby();
+showScreen('main');
+function renderLobby(){if(!lob||mode)return;showScreen('lobby');const i=myIndex(),me=lob.list[i];
+ $('lplayers').textContent=Array.from({length:lob.n},(_,k)=>{const p=lob.list[k],team=lob.ally[0]==lob.ally[2]?` · team ${lob.ally[k]+1}`:'';return `${k?'Player '+(k+1):'Host'}${k==i?' (you)':''}${team}: ${p?PN[p.color]+(k?p.ready?', ready':', not ready':''):'open slot'}`}).join('\n');
+ swatches.forEach((b,v)=>{b.disabled=lob.list.some((p,k)=>k!=i&&p.color==v);b.style.outline=me&&me.color==v?'3px solid #222':'none'});
+ $('ready').style.display=hosting?'none':'';$('ready').textContent=me&&me.ready?'Not ready':'Ready';
+ $('begin').style.display=hosting?'':'none';$('begin').disabled=!(lob.list.length==lob.n&&lob.list.every(p=>p.ready))}
+const sendLobby=()=>{if(hosting&&!mode&&lob)room.emit('snap',{lob}).catch(()=>{})};
+function change(patch){if(!lob||mode)return;const i=myIndex(),me=lob.list[i];if(!me)return;
+ if(hosting){if(patch.color!==undefined&&lob.list.some((p,k)=>k&&p.color==patch.color))return;Object.assign(me,patch);sendLobby();renderLobby()}else room.emit('cmd',{to:peer,lob:{...me,...patch}}).catch(()=>{})}
+function openLobby(n,al){np=n;ally=al;hosting=true;guests=[];lob={n,ally:al,list:[{id:null,color:0,ready:true,fac:0}]};room.presence({host:true});lobTimer=setInterval(sendLobby,1000);renderLobby()}
+function hostCmd(msg,d){let p=lob.list.find(q=>q.id===msg.peer);
+ if(d.leave){if(p){lob.list=lob.list.filter(q=>q!==p);sendLobby();renderLobby()}return}
+ if(d.join&&!p){if(lob.list.length>=lob.n)return room.emit('snap',{to:msg.peer,full:1}).catch(()=>{});let color=0;while(lob.list.some(q=>q.color==color))color++;lob.list.push(p={id:msg.peer,color,ready:false,fac:0})}
+ if(p&&d.lob){const c=d.lob.color;if(PAL[c]!==undefined&&!lob.list.some(q=>q!==p&&q.color==c))p.color=c;p.ready=!!d.lob.ready;p.fac=d.lob.fac|0}
+ sendLobby();renderLobby()}
+function lobbyLeft(left){if(mode||!lob)return;const gone=id=>left.some(l=>l.peer===id);
+ if(hosting){lob.list=lob.list.filter(p=>!p.id||!gone(p.id));sendLobby();renderLobby()}else if(gone(peer)){leaveLobby('The host left the lobby.')}}
+$('ready').onclick=()=>{const me=lob&&lob.list[myIndex()];if(me)change({ready:!me.ready})};
+$('faction').onchange=()=>change({fac:+$('faction').value||0});
+$('begin').onclick=()=>{if(!hosting||mode||!lob||lob.list.length!=lob.n||!lob.list.every(p=>p.ready))return;clearInterval(lobTimer);guests=lob.list.slice(1).map(p=>p.id);colors=lob.list.map(p=>p.color);for(let v=0;colors.length<4;v++)if(!colors.includes(v))colors.push(v);room.presence({host:null});start('host')};
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
  const v=30*dt;const r=cv.getBoundingClientRect(),edge=(a,b)=>cur.on&&!pan&&(a-b)<12;
