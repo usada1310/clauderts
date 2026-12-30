@@ -38,11 +38,11 @@ canvas#view{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 <canvas class="p" id="map" width="128" height="128"></canvas>
 <div class="p" id="menu"><h1>Crystal Front</h1>
 <div id="s-main"><button id="tosingle">Single player</button><button id="tomulti">Multiplayer</button></div>
-<div id="s-single" style="display:none"><button id="solo">Start game</button><button id="mapedit">Map editor</button><button id="back1">Back</button></div>
+<div id="s-single" style="display:none"><label>Faction <select id="sfac"><option value="0">Academy</option><option value="1">Gothic</option></select></label><button id="solo">Start game</button><button id="mapedit">Map editor</button><button id="back1">Back</button></div>
 <div id="s-multi" style="display:none"><button id="tohost">Host</button><button id="tojoin">Join</button><button id="back2">Back</button></div>
 <div id="s-host" style="display:none"><button id="host" disabled>1v1</button><button id="host3" disabled>1v1v1</button><button id="host4" disabled>2v2</button><button id="back3">Back</button></div>
 <label id="custom" style="display:none"><input type="checkbox" id="usemap"> Play on my custom map</label>
-<p id="mpmsg">Connecting to multiplayer…</p><div id="s-join" style="display:none"><div id="join" style="display:none"><input id="code" placeholder="Game code" maxlength="5"><button id="joinbtn">Connect</button></div><div id="games"></div><button id="back4">Back</button></div><div id="lobby" style="display:none"><p id="lplayers" style="white-space:pre-line;text-align:left"></p><div id="colors"></div><label>Faction <select id="faction"><option value="0">Academy</option><option value="1" disabled>Second faction (coming soon)</option></select></label><button id="ready">Ready</button><button id="begin">Start match</button><button id="leave">Leave lobby</button></div></div>
+<p id="mpmsg">Connecting to multiplayer…</p><div id="s-join" style="display:none"><div id="join" style="display:none"><input id="code" placeholder="Game code" maxlength="5"><button id="joinbtn">Connect</button></div><div id="games"></div><button id="back4">Back</button></div><div id="lobby" style="display:none"><p id="lplayers" style="white-space:pre-line;text-align:left"></p><div id="colors"></div><label>Faction <select id="faction"><option value="0">Academy</option><option value="1">Gothic</option></select></label><button id="ready">Ready</button><button id="begin">Start match</button><button id="leave">Leave lobby</button></div></div>
 <div class="p" id="pause"><b id="ptitle"></b><button id="resume">Resume</button><button id="quit"></button></div>
 <div id="count"></div><div id="alert"></div><div class="p" id="editor"><b>Map editor</b><div id="tools"></div><label><input type="checkbox" id="mirror" checked> Mirror both sides</label><br><button id="msave">Save</button><button id="mplay">Play</button><button id="mclear">Reset</button><br><textarea id="mcode" placeholder="Map code"></textarea><button id="mcopy">Show code</button><button id="mload">Load code</button></div>
 <div class="p" id="end"><div id="endt"></div><button onclick="location.reload()">Play again</button></div></div>
@@ -104,7 +104,7 @@ for(const k in DEF)DEF[k].sight=k=='wall'?0:k=='sniper'||k=='turret'?24:k=='hq'?
 
 DEF.rifle.burst=DEF.smg.burst=1;
 for(const k in DEF)if(DEF[k].s)DEF[k].r=DEF[k].s/2;
-const CFG={baseIncome:8,hqBonus:1.5,attackBonus:1,armorPerLevel:1,minHit:1,reactorRate:2,upgradeEnergy:75,upgradeEnergyStep:50,upgradeCost:150,upgradeCostStep:100,researchTime:20,researchTimeStep:10,pointBonus:1,captureTime:5,enemySpawn:15,enemyBuild:45,firstWave:120};
+const CFG={baseIncome:8,hqBonus:1.5,attackBonus:1,gothRifleDmg:9,gothRifleRate:.9,armorPerLevel:1,minHit:1,reactorRate:2,upgradeEnergy:75,upgradeEnergyStep:50,upgradeCost:150,upgradeCostStep:100,researchTime:20,researchTimeStep:10,pointBonus:1,captureTime:5,enemySpawn:15,enemyBuild:45,firstWave:120};
 const DEFAULTS_CLEAN=JSON.stringify({DEF,CFG});
 try{const v=JSON.parse(null);if(!v.v)for(const k of['shotgun','sniper'])if(v.DEF[k]){delete v.DEF[k].cost;delete v.DEF[k].en}if(!(v.v>=4))for(const k in v.DEF){const o=v.DEF[k];if(!o.speed)delete o.arm;else if(k!='lighttank'&&k!='heavytank')delete o.speed;if(k=='reactor')delete o.hp}if(!(v.v>=5)&&v.DEF.rocket)delete v.DEF.rocket.splash;if(!(v.v>=6))for(const k of['reactor','turret'])if(v.DEF[k])delete v.DEF[k].cost;if(!(v.v>=7)){if(v.DEF.sniper){delete v.DEF.sniper.cost;delete v.DEF.sniper.en}if(v.DEF.lighttank)delete v.DEF.lighttank.arm}if(!(v.v>=8))for(const[k,f]of[['sniper','sight'],['turret','sight'],['wall','build']])if(v.DEF[k])delete v.DEF[k][f];if(!(v.v>=9)){delete v.CFG.pointBonus;for(const[k,...f]of[['hq','pop'],['dorm','pop','cost'],['reactor','cost','hp'],['factory','cost'],['tech','cost','en'],['sniper','sight'],['turret','sight'],['shotgun','delay']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x]}for(const k in v.DEF){delete v.DEF[k].s;delete v.DEF[k].r}if(!(v.v>=11))for(const[k,...f]of[['dorm','arm'],['turret','dmg','rate','hp','arm'],['hq','hp'],['heavytank','range','rate','hp'],['lighttank','rate','hp'],['sniper','speed'],['smg','speed']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=10)&&v.DEF.heavytank){delete v.DEF.heavytank.range;delete v.DEF.heavytank.pop}if(!(v.v>=12))for(const[k,...f]of[['smg','cost'],['sniper','hp'],['rocket','cost','en'],['wall','hp']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=13)){if(v.DEF.sniper)delete v.DEF.sniper.dmg;if(v.DEF.rocket)delete v.DEF.rocket.hp}if(!(v.v>=14)){if(v.DEF.rocket)delete v.DEF.rocket.hp;if(v.DEF.heavytank)delete v.DEF.heavytank.minRange}if(!(v.v>=15))for(const k in v.DEF)if(k!='sniper'&&v.DEF[k].speed)delete v.DEF[k].sight;if(!(v.v>=16))for(const k of['armory','vehiclearmory'])if(v.DEF[k])delete v.DEF[k].hp;if(!(v.v>=17)&&v.DEF.heavytank)delete v.DEF.heavytank.minRange;for(const k in v.DEF)Object.assign(DEF[k],v.DEF[k]);Object.assign(CFG,v.CFG)}catch(e){}
 
@@ -150,7 +150,37 @@ function tank(g,kind,c){const k=DEF[kind].r,h=kind=='heavytank';ink(part(g,Box(k
  for(const x of[-.85,.85]){part(g,Box(k*.32,k*.14,k*2.2),0x2c2c34,x*k,k*.66,0);for(const z of[-.8,-.27,.27,.8])part(g,Cyl(.5,.5,.4,16),0x3b3b44,x*k,k*.32,z*k).rotation.z=Math.PI/2}
  ink(part(g,Cyl(k*.45,k*.6,k*.45,20),STONE,0,k*1.22,0),1.04);part(g,Ball(.3),c,0,k*1.5,-k*.1);
  const b=part(g,Cyl(h?k*.16:.12,h?k*.16:.12,k*(h?1.5:1.1),24),0x2c2c34,0,k*1.22,k*(h?1.1:.9));b.rotation.x=Math.PI/2;ink(b,1.06);g.userData.barrel=b;b.userData.z=b.position.z}
-function model(kind,team){const g=new THREE.Group(),c=COL[side(team)];if(DEF[kind].s)building(g,kind,c);else if(DEF[kind].tank)tank(g,kind,c);else chibi(g,kind,c);return g}
+// second faction: dark stone, square towers and tall pointed spires
+const DUSK=0x6f6a80,DUSKT=0xa49cb8,NIGHT=0x231c33,facs=[0,0,0,0];let netFacs=[];
+const fac=t=>facs[real(t)],stat=e=>e.kind=='rifle'&&fac(e.team)==1?{...DEF.rifle,dmg:CFG.gothRifleDmg,hits:1,rate:CFG.gothRifleRate,burst:0}:DEF[e.kind];
+function spire(g,x,y,z,w,h,c){ink(part(g,Cyl(0,w*.75,h,4),c,x,y+h/2,z),1.05).rotation.y=Math.PI/4;part(g,Cyl(.02,.05,.5,6),0xd9c27a,x,y+h+.15,z)}
+function lancet(g,x,y,z,ry=0){const w=new THREE.Group();w.position.set(x,y,z);w.rotation.y=ry;g.add(w);part(w,Box(.36,.7,.08),DUSKT,0,0,0);glowPart(w,Box(.2,.62,.1),0xffd98a,0,-.02,0);part(w,Cyl(0,.26,.34,4),DUSKT,0,.5,0)}
+function keep(g,x,z,w,h,th,c){ink(part(g,Box(w,h,w),DUSK,x,.5+h/2,z),1.03);part(g,Box(w*1.18,.16,w*1.18),DUSKT,x,.5+h,z);for(const a of[-1,1])for(const b of[-1,1])spire(g,x+a*w*.5,.5+h,z+b*w*.5,w*.24,w*.8,NIGHT);spire(g,x,.55+h,z,w*.95,th,c);lancet(g,x,.5+h*.6,z+w/2)}
+function gable(g,x,y,z,w,h,len,c){const m=part(g,geo('gable',()=>{const r=new THREE.CylinderGeometry(1,1,1,3);r.rotateX(-Math.PI/2);return r}),c,x,y+h/3,z);m.scale.set(w/1.732,h/1.5,len);ink(m,1.03);return m}
+function block(g,x,z,w,h,d,c=DUSK){return ink(part(g,Box(w,h,d),c,x,.5+h/2,z),1.02)}
+function merlons(g,x,y,z,w,d){for(let i=0;i<=4;i++)for(const a of[-1,1])part(g,Box(.3,.4,.3),DUSKT,x-w/2+w*i/4,y,z+a*d/2)}
+function gothic(g,kind,c){const s=DEF[kind].s;part(g,Box(s,.5,s),0x4a4658,0,.25,0);
+ if(kind=='wall'){block(g,0,0,2,1.8,2);part(g,Box(2,.18,2),c,0,2.35,0);for(const x of[-.75,.75])for(const z of[-.75,.75])spire(g,x,2.4,z,.45,.7,NIGHT)}
+ if(kind=='turret'){block(g,0,0,1.5,1.8,1.5);part(g,Box(1.8,.2,1.8),DUSKT,0,2.3,0);for(const x of[-.78,.78])for(const z of[-.78,.78])spire(g,x,2.4,z,.28,.55,NIGHT);const h=new THREE.Group();h.position.y=2.85;g.add(h);g.userData.head=h;part(h,Box(.9,.65,.9),c,0,0,0);spire(h,0,.3,0,.6,.6,NIGHT);part(h,Box(.24,.24,1.6),0x17141f,0,0,1)}
+ // cathedral: long nave, twin front towers, rose window and a needle spire
+ if(kind=='hq'){block(g,0,-.4,2.8,2.6,4.4);gable(g,0,3.1,-.4,3.2,2,4.6,c);for(const x of[-2,2])keep(g,x,1.9,1.3,3.4,2.4,c);spire(g,0,4.4,-1,.8,3.6,NIGHT);part(g,Cyl(.75,.75,.14,6),DUSKT,0,3.4,1.95).rotation.x=Math.PI/2;glowPart(g,Cyl(.55,.55,.16,6),0xff9ad0,0,3.4,1.97).rotation.x=Math.PI/2;part(g,Box(1,1.5,.14),NIGHT,0,1.25,1.82)}
+ // fortress hall: low and wide, battlements, gatehouse and banners
+ if(kind=='barracks'){block(g,0,-.4,5.2,1.5,3.4);merlons(g,0,2.2,-.4,5,3.2);block(g,0,1.7,2,2.4,1);merlons(g,0,3.1,1.7,1.8,.8);part(g,Box(1,1.5,.12),NIGHT,0,1.25,2.22);for(const x of[-.3,0,.3])part(g,Box(.07,1.5,.08),DUSKT,x,1.25,2.3);for(const x of[-1.8,1.8]){part(g,Box(.9,1.3,.08),c,x,1.5,1.34);part(g,Box(1.1,.1,.14),0xd9c27a,x,2.2,1.34)}}
+ // foundry: saw-tooth roofs, two tall chimneys, glowing furnace
+ if(kind=='factory'){block(g,0,0,5,1.8,4.2);for(const x of[-1.67,0,1.67])gable(g,x,2.3,0,1.65,1.6,4.3,c);for(const x of[-2.3,2.3]){block(g,x,-2,.8,5,.8,NIGHT);glowPart(g,Box(.5,.2,.5),0xff7a2a,x,5.6,-2)}glowPart(g,Box(1.6,1.1,.1),0xff9a3a,0,1.05,2.12);for(const x of[-.55,0,.55])part(g,Box(.1,1.1,.14),NIGHT,x,1.05,2.16)}
+ // powder keep: six-sided drum, broad low roof, cannonballs
+ if(kind=='armory'){ink(part(g,Cyl(1.6,1.8,2,6),DUSK,0,1.5,-.2),1.02);part(g,Cyl(1.9,1.9,.25,6),DUSKT,0,2.6,-.2);ink(part(g,Cyl(0,2.1,1.3,6),c,0,3.35,-.2),1.03);for(const x of[-.5,0,.5,-.25,.25])part(g,Ball(.27),0x17141f,x,Math.abs(x)==.25?1.15:.75,1.65)}
+ // war forge: open arch under a giant cog
+ if(kind=='vehiclearmory'){for(const x of[-2,2])block(g,x,0,1.4,2.2,3.6);block(g,0,-1.2,2.6,2.2,1.2);gable(g,0,2.7,0,5.6,1.5,2,c);const w=new THREE.Group();w.position.set(0,4.2,1.1);g.add(w);part(w,Cyl(.9,.9,.3,32),0x8a7440,0,0,0).rotation.x=Math.PI/2;part(w,Cyl(.35,.35,.36,6),NIGHT,0,0,0).rotation.x=Math.PI/2;for(let i=0;i<8;i++){const a=i*Math.PI/4;part(w,Box(.34,.34,.28),0x8a7440,Math.sin(a)*1,Math.cos(a)*1,0).rotation.z=-a}part(g,Box(1.2,.5,.7),0x17141f,0,.75,1.3);glowPart(g,Box(1.6,.8,.1),0xff9a3a,0,1.2,-.55)}
+ // shadow tower: one very tall thin tower with flying buttresses
+ if(kind=='specops'){block(g,0,0,1.7,4.2,1.7,0x3d3650);spire(g,0,4.7,0,2,2.6,c);for(const y of[2,3.4])lancet(g,0,y,.87);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]]){block(g,x*2.2,z*2.2,.6,1.6,.6);spire(g,x*2.2,2.1,z*2.2,.6,.9,NIGHT);const b=part(g,Box(.22,.22,2.3),DUSKT,x*1.45,2.5,z*1.45);b.rotation.order='YXZ';b.rotation.y=Math.atan2(x,z);b.rotation.x=.6}}
+ // observatory: orb cradled by four curved claws
+ if(kind=='tech'){ink(part(g,Cyl(1.6,2,1,6),DUSK,0,1,0),1.02);part(g,Cyl(1.7,1.7,.2,6),c,0,1.6,0);glowPart(g,Ball(1.15),0x8fe3ff,0,3.3,0);for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,sn=Math.sin(a),cs=Math.cos(a);for(const[r,y,t]of[[2,2.3,.2],[1.95,3.5,-.15],[1.45,4.5,-.7]]){const b=part(g,Box(.3,1.3,.3),NIGHT,sn*r,y,cs*r);b.rotation.order='YXZ';b.rotation.y=a;b.rotation.x=t}}}
+ // row of three narrow townhouses
+ if(kind=='dorm'){[-1.25,0,1.25].forEach((x,i)=>{const h=i==1?2.3:1.7;block(g,x,0,1.15,h,3,i==1?DUSKT:DUSK);gable(g,x,.5+h,0,1.3,1.3,3.2,c);for(const y of i==1?[1.2,2.2]:[1.3])lancet(g,x,y,1.52);part(g,Box(.25,.8,.25),NIGHT,x+.3,h+1.3,-.8)})}
+ // soul obelisk: floating crystal between four leaning pylons
+ if(kind=='reactor'){part(g,Cyl(1.8,1.9,.3,6),c,0,.65,0);for(const x of[-1.4,1.4])for(const z of[-1.4,1.4]){const p=part(g,Cyl(.08,.34,2.6,4),NIGHT,x*.9,1.8,z*.9);p.rotation.z=x*.18;p.rotation.x=-z*.18;ink(p,1.05)}glowPart(g,Cyl(0,.7,1.4,4),0xc77dff,0,3.4,0);glowPart(g,Cyl(.7,0,1.1,4),0xc77dff,0,2.15,0)}}
+function model(kind,team){const g=new THREE.Group(),c=COL[side(team)];if(DEF[kind].s)(fac(team)==1?gothic:building)(g,kind,c);else if(DEF[kind].tank)tank(g,kind,c);else chibi(g,kind,c);return g}
 const N=124,navs={};let nav,navVer=1;
 
 // Procedural anime chibi face textures (cached once per class)
@@ -326,10 +356,12 @@ function spawnSpot(b,r,to){useNav(r);let dx=to?to.x-b.pos.x:0,dz=to?to.z-b.pos.z
   const spot=list.find(([x,z])=>!ents.some(u=>isUnit(u)&&Math.hypot(u.pos.x-x,u.pos.z-z)<u.r+r))||list[0];return[spot[0],spot[1]]}
  return[b.pos.x,b.pos.z+b.r+1.5]}
 function clear(x0,z0,x1,z1,stop){const l=Math.hypot(x1-x0,z1-z0),L=l-stop;if(L<=0)return true;const dx=(x1-x0)/l,dz=(z1-z0)/l;
- for(const[bx,bz,h]of boxes){const H=h+gap-.05;if(Math.abs(x0-bx)<H&&Math.abs(z0-bz)<H)continue;let lo=0,hi=L;
+ for(const[bx,bz,h]of boxes){let H=h+gap-.05;const near=Math.max(Math.abs(x0-bx),Math.abs(z0-bz));if(near<H)H=near-.01;let lo=0,hi=L;
   for(const[p,d,c]of[[x0,dx,bx],[z0,dz,bz]]){if(Math.abs(d)<1e-9){if(Math.abs(p-c)>=H)hi=-1}else{const a=(c-H-p)/d,b=(c+H-p)/d;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b))}}
   if(lo<hi)return false}return true}
-function findPath(x0,z0,x1,z1,stop){const start=cell(x0,z0),g=new Float32Array(N*N).fill(1e9),from=new Int32Array(N*N),done=new Uint8Array(N*N),heap=[];
+function freeStart(x0,z0){const c=cell(x0,z0);if(!nav[c])return c;let best=c,bd=1e9;
+ for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const x=c%N+a,z=(c/N|0)+b;if(x<0||z<0||x>=N||z>=N||nav[x+N*z])continue;const cx=x-61.5,cz=z-61.5,d=Math.hypot(cx-x0,cz-z0)+(clear(x0,z0,cx,cz,0)?0:100);if(d<bd){bd=d;best=x+N*z}}return best}
+function findPath(x0,z0,x1,z1,stop){const start=freeStart(x0,z0),snapped=start!==cell(x0,z0),g=new Float32Array(N*N).fill(1e9),from=new Int32Array(N*N),done=new Uint8Array(N*N),heap=[];
  const h=c=>Math.hypot(c%N-61.5-x1,(c/N|0)-61.5-z1);
  const push=(f,c)=>{let i=heap.length;while(i){const q=i-1>>1;if(heap[q][0]<=f)break;heap[i]=heap[q];i=q}heap[i]=[f,c]};
  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let i=0;for(;;){let k=2*i+1;if(k>=heap.length)break;if(k+1<heap.length&&heap[k+1][0]<heap[k][0])k++;if(heap[k][0]>=last[0])break;heap[i]=heap[k];i=k}heap[i]=last}return top[1]};
@@ -337,16 +369,16 @@ function findPath(x0,z0,x1,z1,stop){const start=cell(x0,z0),g=new Float32Array(N
  while(heap.length){const c=pop();if(done[c])continue;done[c]=1;if(h(c)<h(best))best=c;if(h(c)<=Math.max(stop,.8)){best=c;break}
   for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const x=c%N+a,z=(c/N|0)+b,n=x+N*z;if(x<0||z<0||x>=N||z>=N||done[n])continue;const inside=nav[c]&&Math.hypot(x-61.5-x0,z-61.5-z0)<4;if(!inside&&(nav[n]||a&&b&&(nav[c+a]||nav[c+b*N])))continue;
    const v=g[c]+(a&&b?1.414:1);if(v<g[n]){g[n]=v;from[n]=c;push(v+h(n),n)}}}
- const path=[];for(let c=best;c!==start;c=from[c])path.unshift({x:c%N-61.5,z:(c/N|0)-61.5});return path}
+ const path=[];for(let c=best;c!==start;c=from[c])path.unshift({x:c%N-61.5,z:(c/N|0)-61.5});if(snapped)path.unshift({x:start%N-61.5,z:(start/N|0)-61.5});return path}
 function moveTo(e,x,z,stop,dt){if(Math.hypot(x-e.pos.x,z-e.pos.z)<=stop)return true;useNav(DEF[e.kind].r);
  let tx=x,tz=z;
  if(!clear(e.pos.x,e.pos.z,x,z,stop)){
-  if(!e.path||e.pv!==navVer||Math.hypot(e.gx-x,e.gz-z)>2){e.path=findPath(e.pos.x,e.pos.z,x,z,stop);e.pv=navVer;e.gx=x;e.gz=z}
+  e.rt=(e.rt||0)-dt;if(!e.path||e.pv!==navVer||Math.hypot(e.gx-x,e.gz-z)>2||e.rt<=0&&(e.wait>.6||e.path.length&&!clear(e.pos.x,e.pos.z,e.path[0].x,e.path[0].z,0))){e.rt=.5;e.path=findPath(e.pos.x,e.pos.z,x,z,stop);e.pv=navVer;e.gx=x;e.gz=z}
   const q=e.path;while(q.length>1&&clear(e.pos.x,e.pos.z,q[1].x,q[1].z,0))q.shift();
   if(q.length&&Math.hypot(q[0].x-e.pos.x,q[0].z-e.pos.z)<.3)q.shift();
   if(!q.length)return 'stuck';tx=q[0].x;tz=q[0].z}else e.path=null;
  const dx=tx-e.pos.x,dz=tz-e.pos.z,l=Math.hypot(dx,dz)||.01,k=Math.min(DEF[e.kind].speed*dt,l);e.pos.x+=dx/l*k;e.pos.z+=dz/l*k;e.m.rotation.y=Math.atan2(dx,dz);e.moved=true;return false}
-function update(e,dt){if(e.hp<=0)return;const d=e.kind=='heavytank'&&up(e.team,'siege')?{...DEF[e.kind],range:DEF[e.kind].range+1}:DEF[e.kind];e.cd-=dt;e.moved=false;if(!e.engaged)e.aim=0;e.engaged=false;
+function update(e,dt){if(e.hp<=0)return;const d=e.kind=='heavytank'&&up(e.team,'siege')?{...DEF[e.kind],range:DEF[e.kind].range+1}:stat(e);e.wait=e.moved&&Math.hypot(e.pos.x-e.px,e.pos.z-e.pz)<DEF[e.kind].speed*dt*.5?(e.wait||0)+dt:Math.max(0,(e.wait||0)-dt*2);e.px=e.pos.x;e.pz=e.pos.z;e.cd-=dt;e.moved=false;if(!e.engaged)e.aim=0;e.engaged=false;
  if(e.prog<1){e.prog=Math.min(1,e.prog+dt/d.build);e.hp=Math.min(e.max,e.hp+e.max*.9*dt/d.build);if(e.prog>=1){sig=null;if(!e.team)say(NAMES[e.kind]+' ready.')}return}
  if(e.queue.length&&(e.t+=dt)>=DEF[e.queue[0]].time){const k=e.queue.shift(),u=add(k,e.team,...spawnSpot(e,DEF[k].r,e.rally));e.t=0;if(e.rally)u.order={t:'move',...e.rally}}
  const q=e.research;if(q&&(q.t+=dt)>=q.dur){e.team?P[e.team][UPK[q.k]]++:({siege:()=>siege++,attack:()=>atk++,armor:()=>arm++,vattack:()=>vatk++,varmor:()=>varm++,barmor:()=>barm++,hq:()=>hqLvl++})[q.k]();e.research=null;sig=null;!e.team&&say('Upgrade done.')}
@@ -363,14 +395,14 @@ function update(e,dt){if(e.hp<=0)return;const d=e.kind=='heavytank'&&up(e.team,'
  if(!o)return;
  if(o.t!='attack'){let m=moveTo(e,o.x,o.z,.5,dt);if(!m&&e.bumped&&Math.hypot(o.x-e.pos.x,o.z-e.pos.z)<e.r*2)m=true;e.bumped=false;if(m){e.order=null;if(m=='stuck'&&o.t=='amove'&&e.team&&mode=='solo'){const w=nearest(e,x=>!x.team&&x.kind=='wall',30);if(w)e.order={t:'attack',e:w,auto:true,next:o}}}}
  else{const reach=o.e.r+e.r+d.range,gap=dist(e,o.e);let m;
-  if(e.volley)face(e,o.e);
+  if(e.volley){e.engaged=true;face(e,o.e)}
   else if(tooClose(e,o.e)){e.lock=null;const away=v=>Math.max(-60,Math.min(60,v));moveTo(e,away(e.pos.x+(e.pos.x-o.e.pos.x)/(gap||1)*4),away(e.pos.z+(e.pos.z-o.e.pos.z)/(gap||1)*4),.3,dt)}
   else if(e.lock===o.e&&gap<=reach+(d.leeway||3)){face(e,o.e);engage(e,o.e,dt)}
   else{e.lock=null;m=moveTo(e,o.e.pos.x,o.e.pos.z,reach,dt);if(m===true){face(e,o.e);e.engaged=true;e.aimT=.5;if(e.cd<=0){e.lock=o.e;engage(e,o.e,dt)}}
   else if(m=='stuck'&&e.team&&mode=='solo'){const w=nearest(e,x=>!x.team&&!isUnit(x),30);if(w&&w!==o.e)e.order={t:'attack',e:w,auto:true}}}}
 }
 const face=(e,v)=>e.m.rotation.y=Math.atan2(v.pos.x-e.pos.x,v.pos.z-e.pos.z);
-const attackOf=e=>DEF[e.kind].dmg+(isUnit(e)?up(e.team,DEF[e.kind].tank?'vatk':'atk')*CFG.attackBonus:0);
+const attackOf=e=>stat(e).dmg+(isUnit(e)?up(e.team,DEF[e.kind].tank?'vatk':'atk')*CFG.attackBonus:0);
 const armorOf=e=>e.kind=='wall'&&e.prog<1?-1:DEF[e.kind].arm+(isUnit(e)?up(e.team,DEF[e.kind].tank?'varm':'arm')*CFG.armorPerLevel:up(e.team,'barm'));
 let lastAlert=-99;
 function hurt(v){v.flash=.12;if(v.team)return;v.alarm=2;if(time-lastAlert>8){lastAlert=time;say(isUnit(v)?'Your units are under attack!':'Your base is under attack!')}}
@@ -389,8 +421,8 @@ const tooClose=(e,v)=>dist(e,v)-v.r-e.r<(DEF[e.kind].minRange||0);
 const threat=x=>isUnit(x)||x.kind=='turret';
 function engage(e,v,dt){if(tooClose(e,v))return;e.engaged=true;e.aimT=.5;e.aim+=dt;if(e.aim>=(DEF[e.kind].delay||0)&&e.cd<=0)fire(e,v)}
 function reveal(e,v){if(isFoe(e.team,0)&&!isFoe(v.team,0))e.reveal=time+2.5}
-function damage(e,v,f,direct){reveal(e,v);const d=DEF[e.kind],bonus=!isUnit(v)?(e.kind=='heavytank'&&up(e.team,'siege')?10:0):DEF[v.kind].tank?(direct?d.vsVeh||0:0):d.vsInf||0;v.hp-=d.hits*Math.max(CFG.minHit,attackOf(e)+bonus-armorOf(v))*f;hurt(v);if(v.hp<=0&&!v.dead&&isFoe(e.team,v.team)){v.dead=1;e.kills=(e.kills||0)+1}}
-function fire(e,v){const d=DEF[e.kind];e.cd=d.rate;e.lock=null;e.fc=(e.fc||0)+1;e.kick=1;e.ft=v.id;if(d.burst){e.volley={n:d.hits,t:0,v,real:true};return}shot(e,v);damage(e,v,1,true);
+function damage(e,v,f,direct){reveal(e,v);const d=stat(e),bonus=!isUnit(v)?(e.kind=='heavytank'&&up(e.team,'siege')?10:0):DEF[v.kind].tank?(direct?d.vsVeh||0:0):d.vsInf||0;v.hp-=d.hits*Math.max(CFG.minHit,attackOf(e)+bonus-armorOf(v))*f;hurt(v);if(v.hp<=0&&!v.dead&&isFoe(e.team,v.team)){v.dead=1;e.kills=(e.kills||0)+1}}
+function fire(e,v){const d=stat(e);e.cd=d.rate;e.lock=null;e.fc=(e.fc||0)+1;e.kick=1;e.ft=v.id;if(d.burst){e.volley={n:d.hits,t:0,v,real:true};return}shot(e,v);damage(e,v,1,true);
  if(d.splash)for(const x of ents)if(x!==v&&x!==e){const r=Math.max(0,dist(x,v)-(isUnit(x)?0:x.r));if(r<=d.splash)damage(e,x,1-.5*r/d.splash)}
  if(isFoe(e.team,v.team))for(const u of ents)if(u!==v&&u.team==v.team&&isUnit(u)&&!u.order&&dist(u,v)<14)u.order={t:'attack',e,auto:true};
  if(isUnit(v)&&isFoe(e.team,v.team)&&(!v.order||v.order.t=='move'&&mode=='solo'&&v.team==1))v.order={t:'attack',e,auto:true}}
@@ -426,10 +458,14 @@ function drawPoints(){for(const c of points){if(!c.ring){c.ring=flat(new THREE.R
   const col=PC[pidx(c.known)];c.ring.material.color.setHex(col);c.flag.material.color.setHex(col);
   c.fill.visible=found&&see&&c.v!=0;c.fill.scale.set(Math.abs(c.v)||.01,Math.abs(c.v)||.01,1);c.fill.material.color.setHex(PC[c.by>=0?real(c.by)+1:0]);
   if(c.owner!=c.last){if(c.owner==0)say(`Point captured: +${CFG.pointBonus} crystals per second.`);else if(c.last==0)say('You lost a capture point.');c.last=c.owner}}}
-function separate(){for(const a of ents){if(!isUnit(a))continue;const R=gapR(a.r);
+function separate(){for(const a of ents){if(!isUnit(a))continue;const R=gapR(a.r)-.15;
  const out=(bx,bz,h)=>{const H=h+R,dx=a.pos.x-bx,dz=a.pos.z-bz;if(Math.abs(dx)>=H||Math.abs(dz)>=H)return;if(Math.abs(dx)>Math.abs(dz))a.pos.x=bx+Math.sign(dx)*H;else a.pos.z=bz+(Math.sign(dz)||1)*H};
  for(const b of ents){if(a===b||!isUnit(b))continue;let dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;if(!dx&&!dz){dx=Math.sin(a.id)*.01;dz=Math.cos(a.id)*.01}const d=Math.hypot(dx,dz),min=a.r+b.r;if(d>=min)continue;
-  const ours=a.team==b.team,share=a.moved&&!b.moved?(ours?.8:1):!a.moved&&b.moved?(ours?.2:0):.5,q=(min-d)*share,side=!ours&&a.moved?q*.7:0;if(ours&&!b.order)a.bumped=true;
+  const ours=a.team==b.team,far=u=>u.order&&(!!u.order.e||Math.hypot(u.order.x-u.pos.x,u.order.z-u.pos.z)>u.r*3),idle=u=>!u.order&&!u.moved&&!u.engaged,aside=ours&&idle(a)&&b.moved&&far(b);
+  let share=a.moved&&!b.moved?(ours?.8:1):!a.moved&&b.moved?(ours?.2:0):.5;
+  if(aside)share=.85;else if(ours&&a.moved&&far(a)&&idle(b))share=.15;else if(ours&&a.moved&&b.moved&&Math.abs(a.wait-b.wait)>.25)share=a.wait>b.wait?.2:.8;
+  const q=(min-d)*share,side=a.moved&&(!ours||!b.moved&&!idle(b))?q*.6:0;if(ours&&!b.order)a.bumped=true;
+  if(aside){const h=b.m.rotation.y,sx=Math.cos(h),sz=-Math.sin(h),k=(sx*dx+sz*dz<0?-q:q);a.pos.x+=sx*k;a.pos.z+=sz*k}
   a.pos.x+=dx/d*q-dz/d*side;a.pos.z+=dz/d*q+dx/d*side}
  for(const b of ents)if(!isUnit(b))out(b.pos.x,b.pos.z,b.r);for(const t of terr)out(t.x,t.z,1);
  a.pos.x=Math.max(-61.5,Math.min(61.5,a.pos.x));a.pos.z=Math.max(-61.5,Math.min(61.5,a.pos.z))}}
@@ -470,7 +506,7 @@ const split=(base,now)=>{const b=+(now-base).toFixed(1);return b>0?`${base} (+${
 const training=b=>{const u=b.queue[0],T=DEF[u].time;return `training ${NAMES[u]} ${Math.min(99,Math.floor(b.t/T*100))}% (${Math.max(0,Math.ceil(T-b.t))}s left)`};
 function info(){const e=sel[0];if(!e)return 'Select your blue units or buildings.';
  if(sel.length>1){if(sel.some(isUnit))return sel.length+' units selected';const q=sel.reduce((n,b)=>n+b.queue.length,0);return `${sel.length} buildings selected${q?', '+q+' queued: '+sel.filter(b=>b.queue.length).map(training).join('; '):''}`}
- const d=DEF[e.kind];let t=`${e.team?(isFoe(e.team,0)?'Enemy ':'Allied '):''}${NAMES[e.kind]}${e.kind=='hq'&&!e.team?' level '+(hqLvl+1):''}: ${Math.ceil(e.hp)}/${e.max} health`;
+ const d=stat(e);let t=`${e.team?(isFoe(e.team,0)?'Enemy ':'Allied '):''}${NAMES[e.kind]}${e.kind=='hq'&&!e.team?' level '+(hqLvl+1):''}: ${Math.ceil(e.hp)}/${e.max} health`;
  if(d.dmg)t+=`, attack ${split(d.dmg,attackOf(e))}${d.hits>1?' × '+d.hits:''}, defense ${split(d.arm,armorOf(e))}, range ${d.range+(e.kind=='heavytank'&&up(e.team,'siege')?1:0)}${d.vsInf?', +'+d.vsInf+' vs infantry':''}`;else t+=`, defense ${split(d.arm,armorOf(e))}`;
  if(isUnit(e)||e.kind=='turret')t+=`, kills ${e.kills||0}`;
  if(!e.team){if(e.queue.length)t+=', '+training(e)+(e.queue.length>1?`, ${e.queue.length-1} more queued`:'');if(e.research)t+=', researching '+{attack:'infantry attack',armor:'infantry armor',vattack:'vehicle attack',varmor:'vehicle armor',barmor:'building armor',hq:'HQ upgrade',siege:'siege tanks'}[e.research.k];if(e.prog<1)t+=', '+Math.floor(e.prog*100)+'% built'}return t}
@@ -659,14 +695,14 @@ function hostStep(dt){for(let g=1;g<np;g++){P[g].money+=(CFG.baseIncome+P[g].hqL
  for(const e of ents){ids.push(e.id);const x=row(e),str=JSON.stringify(x),old=sent[e.id];if(ready2&&old&&(old.str===str||now-old.at<0)&&now-old.at<1000)continue;sent[e.id]={str,at:now};
   if(size+str.length>3000){chunks.push([]);size=0}chunks[chunks.length-1].push(x);size+=str.length+1}
  seq++;for(const e of chunks)room.emit('snap',{s:seq,e}).catch(()=>{});
- guests.forEach((to,i)=>{const g=i+1;room.emit('snap',{to,s:seq,e:[],ids,slot:g,ally,n:np,col:colors,p:Object.values(P[g]).map(Math.floor),cp:points.map(c=>[r1(c.v),c.owner,c.by??-1]),ack:acks[g]||0,ts:tsIn[g]&&tsIn[g]+now-tsAt[g]}).catch(()=>{})});
+ guests.forEach((to,i)=>{const g=i+1;room.emit('snap',{to,s:seq,e:[],ids,slot:g,ally,n:np,col:colors,fac:netFacs,p:Object.values(P[g]).map(Math.floor),cp:points.map(c=>[r1(c.v),c.owner,c.by??-1]),ack:acks[g]||0,ts:tsIn[g]&&tsIn[g]+now-tsAt[g]}).catch(()=>{})});
  if(!ready2){room.emit('snap',{bal:{d:DEF,c:CFG}}).catch(()=>{});const n=Math.ceil(curMap.t.length/150)||1;
   for(let i=0;i<n;i++)room.emit('snap',{map:{i,n,s:starts(curMap),p:pts(curMap),t:curMap.t.slice(i*150,i*150+150)}}).catch(()=>{})}}
 function applySnap(rows,ids){const have=new Map(ents.map(e=>[e.id,e])),keys=K();
  for(const r of rows){const[id,k,team,x,z,rot,hp,prog,fc,ft,q,t,res,rally,o,max,wp,kills]=r;let e=have.get(id);
   if(!e){e=add(keys[k],sw(team,slot),x,z,prog>=100);e.id=id;e.hp=hp;e.fc=fc;have.set(id,e)}
   if(hp<e.hp)hurt(e);const shoot=fc!==e.fc;Object.assign(e,{kills,tx:x,tz:z,hp,max,prog:prog/100,t,ft,fc,queue:q.map(i=>keys[i]),research:res?{k:res[0],t:res[1],dur:res[2]}:null,rally:rally?{x:rally[0],z:rally[1]}:null,order:o?{t:o[0],x:o[1],z:o[2]}:null,wp:wp?wp.map(w=>({t:w[0],x:w[1],z:w[2]})):[]});e.m.rotation.y=rot;
-  if(shoot){e.kick=1;e.aimT=DEF[e.kind].rate+.4;const v=have.get(ft);if(v){reveal(e,v);if(DEF[e.kind].burst)e.volley={n:DEF[e.kind].hits,t:0,v};else shot(e,v)}}}
+  if(shoot){e.kick=1;e.aimT=DEF[e.kind].rate+.4;const v=have.get(ft);if(v){reveal(e,v);if(stat(e).burst)e.volley={n:stat(e).hits,t:0,v};else shot(e,v)}}}
  if(ids){const live=new Set(ids);ents=ents.filter(e=>live.has(e.id)||(die(e),false))}
  if(sel.some(e=>!ents.includes(e)))setSel(sel.filter(e=>ents.includes(e)))}
 const sent={};let guestTs=0,guestAt=0,ping=0;
@@ -674,7 +710,7 @@ const flush=()=>room.emit('cmd',{to:peer,ready:1,ts:performance.now(),q:pend.sli
 function guestStep(dt){for(const e of ents){const f=Math.min(1,dt*12);e.pos.x+=(e.tx-e.pos.x)*f;e.pos.z+=(e.tz-e.pos.z)*f}
  if((sendT-=dt)<=0){sendT=.25;flush()}
  if(time-got>6)say('Connection to the host lost.')}
-function start(m){mode=m;count=3;setColors(m=='host'||m=='guest'?colors:[0,1,2,3]);if(m!='guest'){applyMap(curMap,m);const[a,b]=curMap.s[0];focus.x=a;focus.z=b}$('menu').style.display='none';if(m!='solo'){$('adm').style.display='none';$('admin').style.display='none'}say(m=='solo'?'Click your headquarters to build a barracks.':`You are ${PN[colors[slot]].toLowerCase()}. Click your headquarters to build.`)}
+function start(m){mode=m;count=3;setColors(m=='host'||m=='guest'?colors:[0,1,2,3]);for(let i=0;i<4;i++)facs[i]=m=='solo'?(i?0:+$('sfac').value||0):m=='host'||m=='guest'?netFacs[i]||0:0;if(m!='guest'){applyMap(curMap,m);const[a,b]=curMap.s[0];focus.x=a;focus.z=b}$('menu').style.display='none';if(m!='solo'){$('adm').style.display='none';$('admin').style.display='none'}say(m=='solo'?'Click your headquarters to build a barracks.':`You are ${PN[colors[slot]].toLowerCase()}. Click your headquarters to build.`)}
 function onSnap(msg){const d=msg.data;if(hosting||!peer||msg.peer!==peer||!d||d.to&&d.to!==room.peers().find(p=>p.sameTab)?.peer)return;
  if(d.bal){for(const k in d.bal.d)Object.assign(DEF[k],d.bal.d[k]);Object.assign(CFG,d.bal.c);return}
  if(d.map){const m=d.map;mparts[m.i]=m.t;if(Object.keys(mparts).length==m.n)gmap={s:m.s,p:m.p,t:Array.from({length:m.n},(_,i)=>mparts[i]).flat()};return}
@@ -682,7 +718,7 @@ function onSnap(msg){const d=msg.data;if(hosting||!peer||msg.peer!==peer||!d||d.
  if(d.closed){if(!mode)leaveLobby('The host closed the lobby.');return}
  if(d.full){if(!inLobby){peer=null;$('mpmsg').textContent='That lobby is full.'}return}
  if(d.s<seq)return;seq=d.s;
- if(mode!='guest'){for(const r of d.e)pre[r[0]]=r;if(!gmap||!d.ids||!d.ids.every(id=>pre[id]))return;slot=d.slot;ally=d.ally;np=d.n;colors=d.col;start('guest');applyMap({s:[],p:gmap.p,t:gmap.t},'guest');setSel([]);[focus.x,focus.z]=gmap.s[slot];applySnap(d.ids.map(id=>pre[id]))}
+ if(mode!='guest'){for(const r of d.e)pre[r[0]]=r;if(!gmap||!d.ids||!d.ids.every(id=>pre[id]))return;slot=d.slot;ally=d.ally;np=d.n;colors=d.col;netFacs=d.fac||[];start('guest');applyMap({s:[],p:gmap.p,t:gmap.t},'guest');setSel([]);[focus.x,focus.z]=gmap.s[slot];applySnap(d.ids.map(id=>pre[id]))}
  got=time;if(d.p){[money,energy,hqLvl,atk,arm,vatk,varm,barm,siege]=d.p;pend=pend.filter(c=>c.n>d.ack);d.cp.forEach(([v,o,by],i)=>{Object.assign(points[i],{v,owner:o<0?-1:sw(o,slot),by:by<0?-1:sw(by,slot)})});if(d.ts)ping=Math.round(performance.now()-d.ts)}
  applySnap(d.e,d.ids)}
 function onCmd(msg){const d=msg.data;if(!d||msg.sameTab)return;
@@ -748,14 +784,14 @@ for(const [id,to]of[['tosingle','single'],['tomulti','multi'],['tohost','host'],
 $('leave').onclick=()=>leaveLobby();
 showScreen('main');
 function renderLobby(){if(!lob||mode)return;showScreen('lobby');const i=myIndex(),me=lob.list[i];
- $('lplayers').textContent=Array.from({length:lob.n},(_,k)=>{const p=lob.list[k],team=lob.ally[0]==lob.ally[2]?` · team ${lob.ally[k]+1}`:'';return `${k?'Player '+(k+1):'Host'}${k==i?' (you)':''}${team}: ${p?PN[p.color]+(k?p.ready?', ready':', not ready':''):'open slot'}`}).join('\n');
+ $('lplayers').textContent=Array.from({length:lob.n},(_,k)=>{const p=lob.list[k],team=lob.ally[0]==lob.ally[2]?` · team ${lob.ally[k]+1}`:'';return `${k?'Player '+(k+1):'Host'}${k==i?' (you)':''}${team}: ${p?PN[p.color]+', '+(p.fac==1?'Gothic':'Academy')+(k?p.ready?', ready':', not ready':''):'open slot'}`}).join('\n');
  swatches.forEach((b,v)=>{b.disabled=lob.list.some((p,k)=>k!=i&&p.color==v);b.style.outline=me&&me.color==v?'3px solid #222':'none'});
- $('ready').style.display=hosting?'none':'';$('ready').textContent=me&&me.ready?'Not ready':'Ready';
+ $('ready').style.display=hosting?'none':'';if(me)$('faction').value=me.fac||0;$('ready').textContent=me&&me.ready?'Not ready':'Ready';
  $('begin').style.display=hosting?'':'none';$('begin').disabled=!(lob.list.length==lob.n&&lob.list.every(p=>p.ready))}
 const sendLobby=()=>{if(hosting&&!mode&&lob)room.emit('snap',{lob}).catch(()=>{})};
 function change(patch){if(!lob||mode)return;const i=myIndex(),me=lob.list[i];if(!me)return;
  if(hosting){if(patch.color!==undefined&&lob.list.some((p,k)=>k&&p.color==patch.color))return;Object.assign(me,patch);sendLobby();renderLobby()}else room.emit('cmd',{to:peer,lob:{...me,...patch}}).catch(()=>{})}
-function openLobby(n,al){np=n;ally=al;hosting=true;guests=[];lob={n,ally:al,list:[{id:null,color:0,ready:true,fac:0}]};room.presence({host:true});lobTimer=setInterval(sendLobby,1000);renderLobby()}
+function openLobby(n,al){np=n;ally=al;hosting=true;guests=[];lob={n,ally:al,list:[{id:null,color:0,ready:true,fac:+$('faction').value||0}]};room.presence({host:true});lobTimer=setInterval(sendLobby,1000);renderLobby()}
 function hostCmd(msg,d){let p=lob.list.find(q=>q.id===msg.peer);
  if(d.leave){if(p){lob.list=lob.list.filter(q=>q!==p);sendLobby();renderLobby()}return}
  if(d.join&&!p){if(lob.list.length>=lob.n)return room.emit('snap',{to:msg.peer,full:1}).catch(()=>{});let color=0;while(lob.list.some(q=>q.color==color))color++;lob.list.push(p={id:msg.peer,color,ready:false,fac:0})}
@@ -765,7 +801,7 @@ function lobbyLeft(left){if(mode||!lob)return;const gone=id=>left.some(l=>l.peer
  if(hosting){lob.list=lob.list.filter(p=>!p.id||!gone(p.id));sendLobby();renderLobby()}else if(gone(peer)){leaveLobby('The host left the lobby.')}}
 $('ready').onclick=()=>{const me=lob&&lob.list[myIndex()];if(me)change({ready:!me.ready})};
 $('faction').onchange=()=>change({fac:+$('faction').value||0});
-$('begin').onclick=()=>{if(!hosting||mode||!lob||lob.list.length!=lob.n||!lob.list.every(p=>p.ready))return;clearInterval(lobTimer);guests=lob.list.slice(1).map(p=>p.id);colors=lob.list.map(p=>p.color);for(let v=0;colors.length<4;v++)if(!colors.includes(v))colors.push(v);room.presence({host:null});start('host')};
+$('begin').onclick=()=>{if(!hosting||mode||!lob||lob.list.length!=lob.n||!lob.list.every(p=>p.ready))return;clearInterval(lobTimer);guests=lob.list.slice(1).map(p=>p.id);colors=lob.list.map(p=>p.color);netFacs=lob.list.map(p=>p.fac);for(let v=0;colors.length<4;v++)if(!colors.includes(v))colors.push(v);room.presence({host:null});start('host')};
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
  const v=30*dt;const r=cv.getBoundingClientRect(),edge=(a,b)=>cur.on&&!pan&&(a-b)<12;
