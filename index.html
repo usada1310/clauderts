@@ -42,7 +42,7 @@ canvas#view{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 <div id="s-multi" style="display:none"><button id="tohost">Host</button><button id="tojoin">Join</button><button id="back2">Back</button></div>
 <div id="s-host" style="display:none"><button id="host" disabled>1v1</button><button id="host3" disabled>1v1v1</button><button id="host4" disabled>2v2</button><button id="back3">Back</button></div>
 <label id="custom" style="display:none"><input type="checkbox" id="usemap"> Play on my custom map</label>
-<p id="mpmsg">Connecting to multiplayer…</p><div id="s-join" style="display:none"><div id="join" style="display:none"><input id="code" placeholder="Game code" maxlength="5"><button id="joinbtn">Connect</button></div><div id="games"></div><button id="back4">Back</button></div><div id="lobby" style="display:none"><p id="lplayers" style="white-space:pre-line;text-align:left"></p><div id="colors"></div><label>Faction <select id="faction"><option value="0">Academy</option><option value="1">Gothic</option></select></label><button id="ready">Ready</button><button id="begin">Start match</button><button id="leave">Leave lobby</button></div></div>
+<p id="mpmsg">Connecting to multiplayer…</p><div id="s-join" style="display:none"><div id="join" style="display:none"><input id="code" placeholder="Game code" maxlength="5"><button id="joinbtn">Connect</button></div><div id="games"></div><button id="back4">Back</button></div><div id="lobby" style="display:none"><p id="lplayers" style="white-space:pre-line;text-align:left"></p><div id="colors"></div><label>Faction <select id="faction"><option value="0">Academy</option><option value="1">Gothic</option></select></label><button id="ready">Ready</button><div id="hostmap"><textarea id="lmap" placeholder="Paste a map code (empty = standard map)" style="width:95%;height:44px"></textarea><button id="lmapuse">Use this map</button></div><button id="begin">Start match</button><button id="leave">Leave lobby</button></div></div>
 <div class="p" id="pause"><b id="ptitle"></b><button id="resume">Resume</button><button id="quit"></button></div>
 <div id="count"></div><div id="alert"></div><div class="p" id="editor"><b>Map editor</b><div id="tools"></div><label><input type="checkbox" id="mirror" checked> Mirror both sides</label><br><button id="msave">Save</button><button id="mplay">Play</button><button id="mclear">Reset</button><br><textarea id="mcode" placeholder="Map code"></textarea><button id="mcopy">Show code</button><button id="mload">Load code</button></div>
 <div class="p" id="end"><div id="endt"></div><button onclick="location.reload()">Play again</button></div></div>
@@ -85,7 +85,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(124,124),new THREE.MeshLambe
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;R.shadowMap.enabled=true;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0012;Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,far:160});scene.add(ground);
 
 const COL=[0x2f6fdb,0xd8483e,0x35a853,0x8e5bd6];
-const DEF={hq:{pop:6,hp:1000,arm:1,s:6},barracks:{hp:400,arm:1,s:6,cost:150,build:15},armory:{hp:400,arm:1,s:6,cost:200,build:20,req:'barracks'},
+const DEF={hq:{pop:6,hp:1000,arm:1,s:6,dmg:6,hits:1,range:9,rate:.6},barracks:{hp:400,arm:1,s:6,cost:150,build:15},armory:{hp:400,arm:1,s:6,cost:200,build:20,req:'barracks'},
  vehiclearmory:{hp:400,arm:1,s:6,cost:200,build:20,req:'factory'},reactor:{hp:150,arm:-1,s:4,cost:75,build:18},factory:{hp:500,arm:1,s:6,cost:200,build:25,req:'barracks'},
  specops:{hp:350,arm:1,s:6,cost:200,build:22,req:'armory'},tech:{hp:350,arm:1,s:6,cost:200,en:50,build:25,req:'barracks'},
  dorm:{pop:6,hp:300,arm:0,s:4,cost:75,build:12},
@@ -95,7 +95,7 @@ const DEF={hq:{pop:6,hp:1000,arm:1,s:6},barracks:{hp:400,arm:1,s:6,cost:150,buil
  shotgun:{from:'barracks',en:15,hp:60,arm:0,r:.75,cost:45,time:8,speed:7.15,dmg:2,hits:6,range:4,rate:1,delay:.15},
  sniper:{from:'barracks',en:30,hp:50,arm:0,r:.65,cost:45,time:11,speed:5,dmg:14,hits:1,range:16,rate:2.8,delay:1.2,vsInf:5},
  lighttank:{from:'factory',tank:1,hp:180,arm:2,r:1.8,cost:150,en:50,time:14,speed:6.5,dmg:18,hits:1,range:10,rate:1.6,delay:1},
- heavytank:{from:'factory',tank:1,hp:400,arm:3,r:2.4,cost:300,en:150,time:24,speed:3.5,dmg:60,hits:1,range:12,rate:3,delay:1.5,splash:3,req:'vehiclearmory',minRange:2},
+ heavytank:{from:'factory',tank:1,hp:400,arm:3,r:2.4,cost:300,en:150,time:24,speed:3.5,dmg:60,hits:1,range:12,rate:3,delay:1.5,splash:3,req:'vehiclearmory',minRange:4},
  smg:{from:'specops',en:25,hp:60,arm:0,r:.7,cost:60,time:9,speed:7.15,dmg:1,hits:3,vsInf:4,range:7,rate:.8,delay:.15},
  rocket:{from:'specops',en:45,hp:60,arm:0,r:.7,cost:90,time:12,speed:5,dmg:25,hits:1,vsVeh:25,splash:2,range:10,rate:2.5,delay:.6,req:'tech'}};
 for(const k in DEF)if(DEF[k].speed)DEF[k].pop=k=='heavytank'?4:k=='lighttank'?2:1;
@@ -104,9 +104,9 @@ for(const k in DEF)DEF[k].sight=k=='wall'?0:k=='sniper'||k=='turret'?24:k=='hq'?
 
 DEF.rifle.burst=DEF.smg.burst=1;
 for(const k in DEF)if(DEF[k].s)DEF[k].r=DEF[k].s/2;
-const CFG={baseIncome:8,hqBonus:1.5,attackBonus:1,gothRifleDmg:9,gothRifleRate:.9,armorPerLevel:1,minHit:1,reactorRate:2,upgradeEnergy:75,upgradeEnergyStep:50,upgradeCost:150,upgradeCostStep:100,researchTime:20,researchTimeStep:10,pointBonus:1,captureTime:5,enemySpawn:15,enemyBuild:45,firstWave:120};
+const CFG={baseIncome:8,hqBonus:1.5,attackBonus:1,gothRifleDmg:9,gothRifleRate:.9,armorPerLevel:1,minHit:1,reactorRate:2,upgradeEnergy:75,upgradeEnergyStep:50,upgradeCost:150,upgradeCostStep:100,recovery:.05,researchTime:30,researchTimeStep:15,pointBonus:1,captureTime:5,enemySpawn:15,enemyBuild:45,firstWave:120};
 const DEFAULTS_CLEAN=JSON.stringify({DEF,CFG});
-try{const v=JSON.parse(null);if(!v.v)for(const k of['shotgun','sniper'])if(v.DEF[k]){delete v.DEF[k].cost;delete v.DEF[k].en}if(!(v.v>=4))for(const k in v.DEF){const o=v.DEF[k];if(!o.speed)delete o.arm;else if(k!='lighttank'&&k!='heavytank')delete o.speed;if(k=='reactor')delete o.hp}if(!(v.v>=5)&&v.DEF.rocket)delete v.DEF.rocket.splash;if(!(v.v>=6))for(const k of['reactor','turret'])if(v.DEF[k])delete v.DEF[k].cost;if(!(v.v>=7)){if(v.DEF.sniper){delete v.DEF.sniper.cost;delete v.DEF.sniper.en}if(v.DEF.lighttank)delete v.DEF.lighttank.arm}if(!(v.v>=8))for(const[k,f]of[['sniper','sight'],['turret','sight'],['wall','build']])if(v.DEF[k])delete v.DEF[k][f];if(!(v.v>=9)){delete v.CFG.pointBonus;for(const[k,...f]of[['hq','pop'],['dorm','pop','cost'],['reactor','cost','hp'],['factory','cost'],['tech','cost','en'],['sniper','sight'],['turret','sight'],['shotgun','delay']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x]}for(const k in v.DEF){delete v.DEF[k].s;delete v.DEF[k].r}if(!(v.v>=11))for(const[k,...f]of[['dorm','arm'],['turret','dmg','rate','hp','arm'],['hq','hp'],['heavytank','range','rate','hp'],['lighttank','rate','hp'],['sniper','speed'],['smg','speed']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=10)&&v.DEF.heavytank){delete v.DEF.heavytank.range;delete v.DEF.heavytank.pop}if(!(v.v>=12))for(const[k,...f]of[['smg','cost'],['sniper','hp'],['rocket','cost','en'],['wall','hp']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=13)){if(v.DEF.sniper)delete v.DEF.sniper.dmg;if(v.DEF.rocket)delete v.DEF.rocket.hp}if(!(v.v>=14)){if(v.DEF.rocket)delete v.DEF.rocket.hp;if(v.DEF.heavytank)delete v.DEF.heavytank.minRange}if(!(v.v>=15))for(const k in v.DEF)if(k!='sniper'&&v.DEF[k].speed)delete v.DEF[k].sight;if(!(v.v>=16))for(const k of['armory','vehiclearmory'])if(v.DEF[k])delete v.DEF[k].hp;if(!(v.v>=17)&&v.DEF.heavytank)delete v.DEF.heavytank.minRange;for(const k in v.DEF)Object.assign(DEF[k],v.DEF[k]);Object.assign(CFG,v.CFG)}catch(e){}
+try{const v=JSON.parse(null);if(!v.v)for(const k of['shotgun','sniper'])if(v.DEF[k]){delete v.DEF[k].cost;delete v.DEF[k].en}if(!(v.v>=4))for(const k in v.DEF){const o=v.DEF[k];if(!o.speed)delete o.arm;else if(k!='lighttank'&&k!='heavytank')delete o.speed;if(k=='reactor')delete o.hp}if(!(v.v>=5)&&v.DEF.rocket)delete v.DEF.rocket.splash;if(!(v.v>=6))for(const k of['reactor','turret'])if(v.DEF[k])delete v.DEF[k].cost;if(!(v.v>=7)){if(v.DEF.sniper){delete v.DEF.sniper.cost;delete v.DEF.sniper.en}if(v.DEF.lighttank)delete v.DEF.lighttank.arm}if(!(v.v>=8))for(const[k,f]of[['sniper','sight'],['turret','sight'],['wall','build']])if(v.DEF[k])delete v.DEF[k][f];if(!(v.v>=9)){delete v.CFG.pointBonus;for(const[k,...f]of[['hq','pop'],['dorm','pop','cost'],['reactor','cost','hp'],['factory','cost'],['tech','cost','en'],['sniper','sight'],['turret','sight'],['shotgun','delay']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x]}for(const k in v.DEF){delete v.DEF[k].s;delete v.DEF[k].r}if(!(v.v>=11))for(const[k,...f]of[['dorm','arm'],['turret','dmg','rate','hp','arm'],['hq','hp'],['heavytank','range','rate','hp'],['lighttank','rate','hp'],['sniper','speed'],['smg','speed']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=10)&&v.DEF.heavytank){delete v.DEF.heavytank.range;delete v.DEF.heavytank.pop}if(!(v.v>=12))for(const[k,...f]of[['smg','cost'],['sniper','hp'],['rocket','cost','en'],['wall','hp']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=13)){if(v.DEF.sniper)delete v.DEF.sniper.dmg;if(v.DEF.rocket)delete v.DEF.rocket.hp}if(!(v.v>=14)){if(v.DEF.rocket)delete v.DEF.rocket.hp;if(v.DEF.heavytank)delete v.DEF.heavytank.minRange}if(!(v.v>=15))for(const k in v.DEF)if(k!='sniper'&&v.DEF[k].speed)delete v.DEF[k].sight;if(!(v.v>=16))for(const k of['armory','vehiclearmory'])if(v.DEF[k])delete v.DEF[k].hp;if(!(v.v>=17)&&v.DEF.heavytank)delete v.DEF.heavytank.minRange;if(!(v.v>=18)){delete v.CFG.researchTime;delete v.CFG.researchTimeStep;if(v.DEF.heavytank)delete v.DEF.heavytank.minRange}for(const k in v.DEF)Object.assign(DEF[k],v.DEF[k]);Object.assign(CFG,v.CFG)}catch(e){}
 
 let nid=0,ents=[],sel=[],money=50,energy=0,vatk=0,varm=0,barm=0,buildTimer=0,buildCount=0,grid,hqLvl=0,atk=0,arm=0,foeTimer=0,wave=3,time=0,over=false,placing=null,ghost,zones=[];
 const groups={};let attackMode=false;
@@ -378,12 +378,12 @@ function moveTo(e,x,z,stop,dt){if(Math.hypot(x-e.pos.x,z-e.pos.z)<=stop)return t
   if(q.length&&Math.hypot(q[0].x-e.pos.x,q[0].z-e.pos.z)<.3)q.shift();
   if(!q.length)return 'stuck';tx=q[0].x;tz=q[0].z}else e.path=null;
  const dx=tx-e.pos.x,dz=tz-e.pos.z,l=Math.hypot(dx,dz)||.01,k=Math.min(DEF[e.kind].speed*dt,l);e.pos.x+=dx/l*k;e.pos.z+=dz/l*k;e.m.rotation.y=Math.atan2(dx,dz);e.moved=true;return false}
-function update(e,dt){if(e.hp<=0)return;const d=e.kind=='heavytank'&&up(e.team,'siege')?{...DEF[e.kind],range:DEF[e.kind].range+1}:stat(e);e.wait=e.moved&&Math.hypot(e.pos.x-e.px,e.pos.z-e.pz)<DEF[e.kind].speed*dt*.5?(e.wait||0)+dt:Math.max(0,(e.wait||0)-dt*2);e.px=e.pos.x;e.pz=e.pos.z;e.cd-=dt;e.moved=false;if(!e.engaged)e.aim=0;e.engaged=false;
+function update(e,dt){if(e.hp<=0)return;const d=e.kind=='heavytank'&&up(e.team,'siege')?{...DEF[e.kind],range:DEF[e.kind].range+1}:stat(e);e.wait=e.moved&&Math.hypot(e.pos.x-e.px,e.pos.z-e.pz)<DEF[e.kind].speed*dt*.5?(e.wait||0)+dt:Math.max(0,(e.wait||0)-dt*2);e.px=e.pos.x;e.pz=e.pos.z;e.cd-=dt;e.rest-=dt;e.moved=false;if(!e.engaged)e.aim=0;e.engaged=false;
  if(e.prog<1){e.prog=Math.min(1,e.prog+dt/d.build);e.hp=Math.min(e.max,e.hp+e.max*.9*dt/d.build);if(e.prog>=1){sig=null;if(!e.team)say(NAMES[e.kind]+' ready.')}return}
  if(e.queue.length&&(e.t+=dt)>=DEF[e.queue[0]].time){const k=e.queue.shift(),u=add(k,e.team,...spawnSpot(e,DEF[k].r,e.rally));e.t=0;if(e.rally)u.order={t:'move',...e.rally}}
- const q=e.research;if(q&&(q.t+=dt)>=q.dur){e.team?P[e.team][UPK[q.k]]++:({siege:()=>siege++,attack:()=>atk++,armor:()=>arm++,vattack:()=>vatk++,varmor:()=>varm++,barmor:()=>barm++,hq:()=>hqLvl++})[q.k]();e.research=null;sig=null;!e.team&&say('Upgrade done.')}
+ const q=e.research;if(q&&(q.t+=dt)>=q.dur){e.team?P[e.team][UPK[q.k]]++:({siege:()=>siege++,attack:()=>atk++,armor:()=>arm++,vattack:()=>vatk++,varmor:()=>varm++,barmor:()=>barm++,hq:()=>hqLvl++})[q.k]();e.research=e.rq?.shift()||null;sig=null;!e.team&&say('Upgrade done.')}
  const foe=x=>isFoe(x.team,e.team)&&x.kind!='wall'&&(e.team||seen(x));
- if(e.kind=='turret'){const near=x=>foe(x)&&dist(e,x)<=d.range+x.r+e.r,f=nearest(e,x=>near(x)&&isUnit(x))||nearest(e,near);if(f){e.m.userData.head.rotation.y=Math.atan2(f.pos.x-e.pos.x,f.pos.z-e.pos.z);if(e.cd<=0)fire(e,f)}return}
+ if(e.kind=='turret'||e.kind=='hq'){const near=x=>foe(x)&&dist(e,x)<=d.range+x.r+e.r,f=nearest(e,x=>near(x)&&isUnit(x))||nearest(e,near);if(f){const head=e.m.userData.head;if(head)head.rotation.y=Math.atan2(f.pos.x-e.pos.x,f.pos.z-e.pos.z);if(e.cd<=0)fire(e,f)}return}
  if(!isUnit(e))return;
  let o=e.order;
  if(o&&o.e&&o.e.hp<=0)o=e.order=o.next||null;
@@ -395,7 +395,7 @@ function update(e,dt){if(e.hp<=0)return;const d=e.kind=='heavytank'&&up(e.team,'
  if(!o)return;
  if(o.t!='attack'){let m=moveTo(e,o.x,o.z,.5,dt);if(!m&&e.bumped&&Math.hypot(o.x-e.pos.x,o.z-e.pos.z)<e.r*2)m=true;e.bumped=false;if(m){e.order=null;if(m=='stuck'&&o.t=='amove'&&e.team&&mode=='solo'){const w=nearest(e,x=>!x.team&&x.kind=='wall',30);if(w)e.order={t:'attack',e:w,auto:true,next:o}}}}
  else{const reach=o.e.r+e.r+d.range,gap=dist(e,o.e);let m;
-  if(e.volley){e.engaged=true;face(e,o.e)}
+  if(e.volley||e.rest>0){e.engaged=true;face(e,o.e)}
   else if(tooClose(e,o.e)){e.lock=null;const away=v=>Math.max(-60,Math.min(60,v));moveTo(e,away(e.pos.x+(e.pos.x-o.e.pos.x)/(gap||1)*4),away(e.pos.z+(e.pos.z-o.e.pos.z)/(gap||1)*4),.3,dt)}
   else if(e.lock===o.e&&gap<=reach+(d.leeway||3)){face(e,o.e);engage(e,o.e,dt)}
   else{e.lock=null;m=moveTo(e,o.e.pos.x,o.e.pos.z,reach,dt);if(m===true){face(e,o.e);e.engaged=true;e.aimT=.5;if(e.cd<=0){e.lock=o.e;engage(e,o.e,dt)}}
@@ -422,7 +422,7 @@ const threat=x=>isUnit(x)||x.kind=='turret';
 function engage(e,v,dt){if(tooClose(e,v))return;e.engaged=true;e.aimT=.5;e.aim+=dt;if(e.aim>=(DEF[e.kind].delay||0)&&e.cd<=0)fire(e,v)}
 function reveal(e,v){if(isFoe(e.team,0)&&!isFoe(v.team,0))e.reveal=time+2.5}
 function damage(e,v,f,direct){reveal(e,v);const d=stat(e),bonus=!isUnit(v)?(e.kind=='heavytank'&&up(e.team,'siege')?10:0):DEF[v.kind].tank?(direct?d.vsVeh||0:0):d.vsInf||0;v.hp-=d.hits*Math.max(CFG.minHit,attackOf(e)+bonus-armorOf(v))*f;hurt(v);if(v.hp<=0&&!v.dead&&isFoe(e.team,v.team)){v.dead=1;e.kills=(e.kills||0)+1}}
-function fire(e,v){const d=stat(e);e.cd=d.rate;e.lock=null;e.fc=(e.fc||0)+1;e.kick=1;e.ft=v.id;if(d.burst){e.volley={n:d.hits,t:0,v,real:true};return}shot(e,v);damage(e,v,1,true);
+function fire(e,v){const d=stat(e);e.cd=d.rate;e.lock=null;e.rest=CFG.recovery+(d.burst?.12*(d.hits-1):0);e.fc=(e.fc||0)+1;e.kick=1;e.ft=v.id;if(d.burst){e.volley={n:d.hits,t:0,v,real:true};return}shot(e,v);damage(e,v,1,true);
  if(d.splash)for(const x of ents)if(x!==v&&x!==e){const r=Math.max(0,dist(x,v)-(isUnit(x)?0:x.r));if(r<=d.splash)damage(e,x,1-.5*r/d.splash)}
  if(isFoe(e.team,v.team))for(const u of ents)if(u!==v&&u.team==v.team&&isUnit(u)&&!u.order&&dist(u,v)<14)u.order={t:'attack',e,auto:true};
  if(isUnit(v)&&isFoe(e.team,v.team)&&(!v.order||v.order.t=='move'&&mode=='solo'&&v.team==1))v.order={t:'attack',e,auto:true}}
@@ -436,7 +436,7 @@ function drawOrders(){const pts=[[],[],[]];
  dots.forEach((d,i)=>{d.geometry.dispose();d.geometry=new THREE.BufferGeometry().setFromPoints(pts[i])})}
 const shots=[];
 const pelletGeo=new THREE.SphereGeometry(.13,6,4),rocketGeo=new THREE.SphereGeometry(.32,8,6),flashGeo=new THREE.SphereGeometry(.22,6,5);
-function shot(a,b){if(!seen(a)&&!seen(b))return;const from=a.pos.clone().setY(DEF[a.kind].tank?DEF[a.kind].r*1.22:1.12),to=b.pos.clone().setY(1.2),k=a.kind;
+function shot(a,b){if(!seen(a)&&!seen(b))return;const from=a.pos.clone().setY(a.kind=='hq'?4.5:DEF[a.kind].tank?DEF[a.kind].r*1.22:1.12),to=b.pos.clone().setY(1.2),k=a.kind;
  const fl=new THREE.Mesh(flashGeo,new THREE.MeshBasicMaterial({color:0xfff6a8,transparent:true,opacity:.9}));
  if((k=='smg'||k=='rifle')&&a.volley){const side=(a.volley.n-(DEF[k].hits+1)/2)*(k=='smg'?.55:.28),dx=to.x-from.x,dz=to.z-from.z,l=Math.hypot(dx,dz)||1;to.x+=dz/l*side;to.z-=dx/l*side}
  const dir=to.clone().sub(from).normalize();fl.position.copy(from).addScaledVector(dir,.65);scene.add(fl);shots.push({l:fl,t:.06});
@@ -470,6 +470,8 @@ function separate(){for(const a of ents){if(!isUnit(a))continue;const R=gapR(a.r
  for(const b of ents)if(!isUnit(b))out(b.pos.x,b.pos.z,b.r);for(const t of terr)out(t.x,t.z,1);
  a.pos.x=Math.max(-61.5,Math.min(61.5,a.pos.x));a.pos.z=Math.max(-61.5,Math.min(61.5,a.pos.z))}}
 let facT=0;
+function aiSide(k,x,z){if(k!='turret'&&k!='reactor')return true;const hq=ents.find(e=>e.team==1&&e.kind=='hq'),p=ents.find(e=>e.team==0&&e.kind=='hq');if(!hq||!p)return true;
+ const dx=p.pos.x-hq.pos.x,dz=p.pos.z-hq.pos.z,f=((x-hq.pos.x)*dx+(z-hq.pos.z)*dz)/(Math.hypot(dx,dz)||1);return k=='turret'?f>4:f<-3}
 function enemy(dt){if((capT+=dt)>30){capT=0;const u=ents.find(e=>e.team==1&&isUnit(e)&&!e.order),c=points.filter(c=>c.owner!=1),q=c[Math.random()*c.length|0];if(u&&q)u.order={t:'amove',x:q.x,z:q.z}}
 const bases=ents.filter(e=>e.team==1&&!isUnit(e));
  const reac=bases.filter(e=>e.kind=='reactor'&&e.prog>=1).length;
@@ -478,7 +480,7 @@ const bases=ents.filter(e=>e.team==1&&!isUnit(e));
  if((facT+=dt)>25){facT=0;const f=ents.find(e=>e.team==1&&e.kind=='factory'&&e.prog>=1);if(f&&used(1)+2<=cap(1))f.queue.push('lighttank')}
  const need=used(1)>=cap(1)-2&&!bases.some(e=>e.kind=='dorm'&&e.prog<1)&&bases.filter(e=>e.kind=='dorm').length<4;buildTimer+=dt;
  if((buildTimer>CFG.enemyBuild||(need||lack)&&buildTimer>8)&&bases.length){buildTimer=0;const k=lack||(need?'dorm':buildCount%2?'turret':'reactor'),h=DEF[k].s/2;
-  if(bases.filter(e=>e.kind==k).length<(k=='turret'?6:4)||need||lack)for(let i=0;i<60;i++){const a=bases[Math.random()*bases.length|0],snap1=v=>Math.round((v+(Math.random()-.5)*20-h)/2)*2+h,x=snap1(a.pos.x),z=snap1(a.pos.z);
+  if(bases.filter(e=>e.kind==k).length<(k=='turret'?6:4)||need||lack)for(let i=0;i<250;i++){const a=bases[Math.random()*bases.length|0],snap1=v=>Math.round((v+(Math.random()-.5)*20-h)/2)*2+h,x=snap1(a.pos.x),z=snap1(a.pos.z);if(!aiSide(k,x,z))continue;
    if(!onTerr(x,z,h)&&Math.abs(x)<=62-h&&Math.abs(z)<=62-h&&!ents.some(e=>!isUnit(e)&&Math.abs(e.pos.x-x)<e.r+h+1&&Math.abs(e.pos.z-z)<e.r+h+1)){add(k,1,x,z,false);buildCount++;break}}}
  const army=ents.filter(e=>e.team==1&&isUnit(e)&&!e.order);
  if(time>CFG.firstWave&&army.length>=Math.min(wave,Math.max(3,cap(1)-2))){const h=ents.find(e=>e.team==0&&e.kind=='hq');for(const s of army)s.order={t:'amove',x:h.pos.x,z:h.pos.z};wave++}}
@@ -504,29 +506,30 @@ const pay=(c,f,n)=>{if(!afford(c,n))return;f();sig=null};
 const NAMES={hq:'Headquarters',barracks:'Barracks',armory:'Munitions center',vehiclearmory:'Armory',specops:'Spec ops',tech:'Tech center',smg:'SMG',rocket:'Rocket launcher',reactor:'Reactor',factory:'Factory',lighttank:'Light tank',heavytank:'Heavy tank',turret:'Turret',dorm:'Dormitory',wall:'Wall',rifle:'Rifle',shotgun:'Shotgun',sniper:'Sniper'};
 const split=(base,now)=>{const b=+(now-base).toFixed(1);return b>0?`${base} (+${b})`:`${+now.toFixed(1)}`};
 const training=b=>{const u=b.queue[0],T=DEF[u].time;return `training ${NAMES[u]} ${Math.min(99,Math.floor(b.t/T*100))}% (${Math.max(0,Math.ceil(T-b.t))}s left)`};
+const RN={attack:'infantry attack',armor:'infantry armor',vattack:'vehicle attack',varmor:'vehicle armor',barmor:'building armor',hq:'HQ upgrade',siege:'siege tanks'};
 function info(){const e=sel[0];if(!e)return 'Select your blue units or buildings.';
  if(sel.length>1){if(sel.some(isUnit))return sel.length+' units selected';const q=sel.reduce((n,b)=>n+b.queue.length,0);return `${sel.length} buildings selected${q?', '+q+' queued: '+sel.filter(b=>b.queue.length).map(training).join('; '):''}`}
  const d=stat(e);let t=`${e.team?(isFoe(e.team,0)?'Enemy ':'Allied '):''}${NAMES[e.kind]}${e.kind=='hq'&&!e.team?' level '+(hqLvl+1):''}: ${Math.ceil(e.hp)}/${e.max} health`;
  if(d.dmg)t+=`, attack ${split(d.dmg,attackOf(e))}${d.hits>1?' × '+d.hits:''}, defense ${split(d.arm,armorOf(e))}, range ${d.range+(e.kind=='heavytank'&&up(e.team,'siege')?1:0)}${d.vsInf?', +'+d.vsInf+' vs infantry':''}`;else t+=`, defense ${split(d.arm,armorOf(e))}`;
- if(isUnit(e)||e.kind=='turret')t+=`, kills ${e.kills||0}`;
- if(!e.team){if(e.queue.length)t+=', '+training(e)+(e.queue.length>1?`, ${e.queue.length-1} more queued`:'');if(e.research)t+=', researching '+{attack:'infantry attack',armor:'infantry armor',vattack:'vehicle attack',varmor:'vehicle armor',barmor:'building armor',hq:'HQ upgrade',siege:'siege tanks'}[e.research.k];if(e.prog<1)t+=', '+Math.floor(e.prog*100)+'% built'}return t}
+ if(isUnit(e)||e.kind=='turret'||e.kind=='hq')t+=`, kills ${e.kills||0}`;
+ if(!e.team){if(e.queue.length)t+=', '+training(e)+(e.queue.length>1?`, ${e.queue.length-1} more queued`:'');if(e.research)t+=', researching '+RN[e.research.k]+(e.rq?.length?', then '+e.rq.map(j=>RN[j.k]).join(', '):'');if(e.prog<1)t+=', '+Math.floor(e.prog*100)+'% built'}return t}
 let gsig='';
 function showGroups(){const list=[...'1234567890'].map(n=>[n,(groups[n]||[]).filter(u=>u.hp>0&&ents.includes(u))]).filter(g=>g[1].length);
  const label=([n,a])=>`${n}: ${a.length} ${a.every(u=>u.kind==a[0].kind)?NAMES[a[0].kind]:'mixed'}`,z=list.map(label).join();if(z===gsig)return;gsig=z;$('groups').innerHTML='';
  for(const g of list){const b=document.createElement('button');b.textContent=label(g);b.onclick=()=>{setSel(g[1].filter(u=>u.hp>0));b.blur()};$('groups').appendChild(b)}}
 function hud(){showGroups();$('res').textContent=`Crystals: ${Math.floor(money)} (+${income()}/s)  Energy: ${Math.floor(energy)} (+${reactors()*CFG.reactorRate}/s)${mode=='guest'?'  Delay '+ping+' ms':''}  Population ${used(0)}/${cap(0)}  Infantry +${atk}/+${arm}  Vehicles +${vatk}/+${varm}  Buildings +${barm}`;
  const tabs=menus();$('info').textContent=info()+(tabs.length>1?`. ${NAMES[menuKind()]} menu, Tab for the next`:'');
- const k=menuKind(),busy=ents.map(a=>a.research?.k||'').join(''),z=[siege,sub,!!cancellable(),k,hqLvl,atk,arm,vatk,varm,busy,has('barracks'),has('factory'),has('armory'),barm,has('tech'),has('vehiclearmory')].join();if(z===sig)return;sig=z;$('btns').innerHTML='';hot={};
+ const k=menuKind(),busy=ents.map(a=>(a.research?.k||'')+(a.rq?.length||'')).join(''),z=[siege,sub,!!cancellable(),k,hqLvl,atk,arm,vatk,varm,busy,has('barracks'),has('factory'),has('armory'),barm,has('tech'),has('vehiclearmory')].join();if(z===sig)return;sig=z;$('btns').innerHTML='';hot={};
  const btn=(key,t,f)=>{const b=document.createElement('button');b.textContent=`[${key}] ${t}`;b.onclick=()=>{f();b.blur()};$('btns').appendChild(b);hot['Key'+key]=f};
   const place=(key,n)=>btn(key,`${NAMES[n]} (${DEF[n].req&&!has(DEF[n].req)?'needs '+NAMES[DEF[n].req].toLowerCase():DEF[n].cost+(DEF[n].en?' + '+DEF[n].en+' energy':'')})`,()=>startPlace(n));
  if(k=='hq'){if(sub){SUBS[sub][1].forEach((n,i)=>place(SUBS[sub][2][i],n));btn('X','Back',()=>{sub='';sig=null})}
   else{Object.keys(SUBS).forEach((m,i)=>btn('QWE'[i],SUBS[m][0],()=>{sub=m;sig=null}));
   if(hqLvl<5&&!ents.some(a=>!a.team&&a.research?.k=='hq')){const c=150+hqLvl*100;btn('R',`Upgrade HQ: +${CFG.hqBonus}/s (${c})`,()=>act({a:'hq'}))}}}
- if(k=='tech'&&!siege&&!ents.some(a=>!a.team&&a.research?.k=='siege'))btn('W','Siege tanks (50 + 100 energy, 30s)',()=>act({a:'up',b:'tech',n:'siege'}));
+ if(k=='tech'&&!siege&&!queued('siege'))btn('W','Siege tanks (50 + 100 energy, 30s)',()=>act({a:'up',b:'tech',n:'siege'}));
  if(cancellable())btn('Z','Cancel',()=>act({a:'cancel'}));
  if(k=='barracks'||k=='factory'||k=='specops')Object.keys(DEF).filter(u=>DEF[u].from==k).forEach((u,i)=>btn('QWE'[i],`${NAMES[u]} (${DEF[u].req&&!has(DEF[u].req)?'needs '+NAMES[DEF[u].req].toLowerCase()+', ':''}${DEF[u].cost}${DEF[u].en?' + '+DEF[u].en+' energy':''})`,()=>train(u)));
  if(k=='armory'||k=='vehiclearmory'||k=='tech')for(const[key,n,label,lvl]of k=='tech'?[['Q','barmor','Building armor',barm]]:k=='armory'?[['Q','attack','Infantry attack',atk],['W','armor','Infantry armor',arm]]:[['Q','vattack','Vehicle attack',vatk],['W','varmor','Vehicle armor',varm]]){
-  if(lvl>=3||ents.some(a=>!a.team&&a.research?.k==n))continue;const c=CFG.upgradeCost+lvl*CFG.upgradeCostStep,dur=CFG.researchTime+lvl*CFG.researchTimeStep,n2=CFG.upgradeEnergy+lvl*CFG.upgradeEnergyStep;
+  if(lvl>=3||queued(n))continue;const c=CFG.upgradeCost+lvl*CFG.upgradeCostStep,dur=CFG.researchTime+lvl*CFG.researchTimeStep,n2=CFG.upgradeEnergy+lvl*CFG.upgradeEnergyStep;
   btn(key,`${label} +1 (${lvl>=1&&(n=='attack'||n=='armor')&&!has('tech')?'needs tech center':c+' + '+n2+' energy, '+dur+'s'})`,()=>act({a:'up',b:k,n}))}}
 const toggleAdmin=()=>{};
 function setSel(a){tabI=0;sub='';sel.forEach(e=>e.ring.visible=false);sel=a;sel.forEach(e=>e.ring.visible=true);sig=null}
@@ -626,6 +629,9 @@ const UPK={attack:'atk',armor:'arm',vattack:'vatk',varmor:'varm',barmor:'barm',s
 const up=(t,k)=>t?P[t][k]:{atk,arm,vatk,varm,barm,siege}[k];
 const byId=id=>ents.find(e=>e.id===id);
 const SUBS={basic:['Basic',['dorm','reactor','armory','vehiclearmory','tech'],'QWASD'],mil:['Military',['barracks','factory','specops'],'QWE'],def:['Defense',['turret','wall'],'QW']};
+const queued=n=>ents.some(a=>!a.team&&(a.research?.k==n||a.rq?.some(j=>j.k==n)));
+const lab=kind=>ents.filter(e=>!e.team&&e.kind==kind&&e.prog>=1).sort((x,y)=>(x.research?1+(x.rq?.length||0):0)-(y.research?1+(y.rq?.length||0):0))[0];
+const study=(b,job)=>{b.research?(b.rq||(b.rq=[])).push(job):b.research=job;sig=null};
 const cancellable=()=>own().find(e=>e.prog<1)||own().filter(e=>e.queue.length).sort((a,b)=>b.queue.length-a.queue.length)[0]||own().find(e=>e.research);
 const cap=t=>ents.reduce((n,e)=>n+(e.team==t&&!isUnit(e)&&e.prog>=1?DEF[e.kind].pop||0:0),0);
 const used=t=>ents.reduce((n,e)=>e.team!=t?n:n+(isUnit(e)?DEF[e.kind].pop:e.queue.reduce((m,u)=>m+DEF[u].pop,0)),0);
@@ -666,29 +672,30 @@ function act(a){if(paused||count>0||mode=='edit')return;a.ids=own().map(e=>e.id)
  if(a.a=='cancel'){const b=cancellable();if(b&&b.prog<1){const en=Math.floor((DEF[b.kind].en||0)*.8);float(b.pos.x,b.pos.z,`+${Math.floor(DEF[b.kind].cost*.8)} crystals${en?', +'+en+' energy':''}`)}}a.shift=!!(keys.ShiftLeft||keys.ShiftRight);if(mode=='guest'){pend.push({n:++cn,a});flush()}else run(a)}
 function run(a,remote){const us=a.ids.map(byId).filter(e=>e&&!e.team),units=us.filter(isUnit),t=byId(a.tid),n=Math.ceil(Math.sqrt(units.length||1));
  const places=new Map(),grid=(list,S,x,z)=>{const c=Math.ceil(Math.sqrt(list.length)),rows=Math.ceil(list.length/c);list.forEach((u,i)=>places.set(u,{x:x+(i%c-(c-1)/2)*S,z:z+(Math.floor(i/c)-(rows-1)/2)*S}))};
- const big=units.filter(u=>DEF[u.kind].tank),small=units.filter(u=>!DEF[u.kind].tank),S=Math.max(1.6,...big.map(u=>u.r*2+.6));grid(small,1.6,a.x,a.z);
+ const big=units.filter(u=>DEF[u.kind].tank),small=units.filter(u=>!DEF[u.kind].tank),S=Math.max(1.6,...big.map(u=>u.r*2+.6));if(a.a=='cmd'||a.a=='amove'){const lim=v=>Math.max(-61.5,Math.min(61.5,v));a.x=lim(a.x);a.z=lim(a.z)}grid(small,1.6,a.x,a.z);
  if(big.length){let ox=0,oz=0;if(small.length){const dx=units.reduce((t,u)=>t+u.pos.x,0)/units.length-a.x,dz=units.reduce((t,u)=>t+u.pos.z,0)/units.length-a.z,l=Math.hypot(dx,dz)||1,off=Math.ceil(Math.sqrt(small.length))*.8+Math.ceil(Math.sqrt(big.length))*S/2+.5;ox=dx/l*off;oz=l>1?dz/l*off:off}grid(big,S,a.x+ox,a.z+oz)}
- const spot=u=>places.get(u);
+ if(a.a=='cmd'||a.a=='amove'){const all=[...places.values()];for(const k of['x','z']){const over=Math.max(0,Math.max(...all.map(p=>p[k]))-61.5)-Math.max(0,-61.5-Math.min(...all.map(p=>p[k])));for(const p of all)p[k]-=over}}
+ const edge=v=>Math.max(-61.5,Math.min(61.5,v)),spot=u=>{const p=places.get(u);return{x:edge(p.x),z:edge(p.z)}};
  if(a.a=='cmd'||a.a=='amove'){units.forEach((u,i)=>give(u,t&&isFoe(t.team,0)?{t:'attack',e:t}:{t:a.a=='cmd'?'move':'amove',...spot(u)},a.shift));
   if(a.a=='cmd')for(const b of us)if(['barracks','factory','specops'].includes(b.kind))b.rally={x:a.x,z:a.z}}
  if(a.a=='cancel'){const sel0=sel;sel=us;const b=cancellable();sel=sel0;if(!b)return;const refund=(c,n=0)=>{money+=c;energy+=n};
-  if(b.prog<1){refund(Math.floor(DEF[b.kind].cost*.8),Math.floor((DEF[b.kind].en||0)*.8));b.hp=0;scene.remove(b.m);ents=ents.filter(e=>e!==b);navVer++;if(!quiet)setSel(sel.filter(e=>e!==b))}else if(b.queue.length){const u=b.queue.pop();refund(DEF[u].cost,DEF[u].en);if(!b.queue.length)b.t=0}else{refund(b.research.c,b.research.n);b.research=null}sig=null;return}
+  if(b.prog<1){refund(Math.floor(DEF[b.kind].cost*.8),Math.floor((DEF[b.kind].en||0)*.8));b.hp=0;scene.remove(b.m);ents=ents.filter(e=>e!==b);navVer++;if(!quiet)setSel(sel.filter(e=>e!==b))}else if(b.queue.length){const u=b.queue.pop();refund(DEF[u].cost,DEF[u].en);if(!b.queue.length)b.t=0}else{const job=b.rq?.length?b.rq.pop():b.research;refund(job.c,job.n);if(job===b.research)b.research=b.rq?.shift()||null}sig=null;return}
  if(a.a=='resign'){for(const e of ents)if(!e.team&&e.kind=='hq')e.hp=0;return}
  if(a.a=='force'&&t)units.forEach(u=>u!==t&&give(u,{t:'attack',e:t},a.shift));
  if(a.a=='hold')units.forEach(u=>give(u,{t:'hold'}));
  if(a.a=='train'&&DEF[a.u]){const need=DEF[a.u].req;if(need&&!has(need))return say(`Build a ${NAMES[need].toLowerCase()} first.`);
   const b=us.filter(b=>b.kind==DEF[a.u].from&&b.prog>=1&&b.queue.length<5).sort((x,y)=>load(x)-load(y))[0];if(!b)return say('Queues are full.');if(room4(a.u)&&cost(a.u))b.queue.push(a.u)}
  if(a.a=='hq'&&hqLvl<5){const h=ents.find(e=>!e.team&&e.kind=='hq'&&!e.research),c=150+hqLvl*100;if(h)pay(c,()=>h.research={k:'hq',t:0,dur:3,c,n:0})}
- if(a.a=='up'&&a.n=='siege'){const b=ents.find(e=>!e.team&&e.kind=='tech'&&e.prog>=1&&!e.research);if(b&&!siege&&!ents.some(e=>!e.team&&e.research?.k=='siege'))pay(50,()=>b.research={k:'siege',t:0,dur:30,c:50,n:100},100)}
- if(a.a=='up'&&UPK[a.n]&&a.n!='hq'&&a.n!='siege'){const lvl={atk,arm,vatk,varm,barm}[UPK[a.n]],b=ents.find(e=>!e.team&&e.kind==a.b&&e.prog>=1&&!e.research);
-  if(lvl>=3||ents.some(e=>!e.team&&e.research?.k==a.n))return;if(lvl>=1&&(a.n=='attack'||a.n=='armor')&&!has('tech'))return say('Build a tech center first.');if(!b)return say(NAMES[a.b]+' is busy.');
-  pay(CFG.upgradeCost+lvl*CFG.upgradeCostStep,()=>b.research={k:a.n,t:0,dur:CFG.researchTime+lvl*CFG.researchTimeStep,c:CFG.upgradeCost+lvl*CFG.upgradeCostStep,n:CFG.upgradeEnergy+lvl*CFG.upgradeEnergyStep},CFG.upgradeEnergy+lvl*CFG.upgradeEnergyStep)}
+ if(a.a=='up'&&a.n=='siege'){const b=lab('tech');if(b&&!siege&&!queued('siege'))pay(50,()=>study(b,{k:'siege',t:0,dur:30,c:50,n:100}),100)}
+ if(a.a=='up'&&UPK[a.n]&&a.n!='hq'&&a.n!='siege'){const lvl={atk,arm,vatk,varm,barm}[UPK[a.n]],b=lab(a.b);
+  if(lvl>=3||queued(a.n))return;if(lvl>=1&&(a.n=='attack'||a.n=='armor')&&!has('tech'))return say('Build a tech center first.');if(!b)return;
+  pay(CFG.upgradeCost+lvl*CFG.upgradeCostStep,()=>study(b,{k:a.n,t:0,dur:CFG.researchTime+lvl*CFG.researchTimeStep,c:CFG.upgradeCost+lvl*CFG.upgradeCostStep,n:CFG.upgradeEnergy+lvl*CFG.upgradeEnergyStep}),CFG.upgradeEnergy+lvl*CFG.upgradeEnergyStep)}
  if(a.a=='build'&&DEF[a.k]?.s){const need=DEF[a.k].req,p={x:a.x,z:a.z};if(need&&!has(need))return;const no=blocked(a.k,p,remote);if(no)return say(no);if(cost(a.k))add(a.k,0,p.x,p.z,false)}}
 // run the guest's action with teams and economies swapped, so all rules see the guest as "self"
 function asGuest(g,fn){const swap=()=>{ents.forEach(e=>e.team=sw(e.team,g));const t={money,energy,hqLvl,atk,arm,vatk,varm,barm,siege};({money,energy,hqLvl,atk,arm,vatk,varm,barm,siege}=P[g]);P[g]=t};swap();flip=g;quiet=true;try{fn()}finally{quiet=false;flip=0;swap()}}
 const K=()=>Object.keys(DEF),r1=v=>Math.round(v*10)/10;
 function row(e){const o=e.order&&e.order.auto?e.order.next:e.order,q=e.research;
- return[e.id,K().indexOf(e.kind),e.team,r1(e.pos.x),r1(e.pos.z),r1(e.m.rotation.y),Math.ceil(e.hp),Math.round(e.prog*100),e.fc||0,e.ft||0,e.queue.map(u=>K().indexOf(u)),r1(e.t),q?[q.k,r1(q.t),q.dur]:0,e.rally?[r1(e.rally.x),r1(e.rally.z)]:0,e.team&&o&&o.t!='hold'?[o.t,r1((o.e?o.e.pos:o).x),r1((o.e?o.e.pos:o).z)]:0,e.max,e.team&&e.wp?e.wp.map(w=>[w.t,r1((w.e?w.e.pos:w).x),r1((w.e?w.e.pos:w).z)]):0,e.kills||0]}
+ return[e.id,K().indexOf(e.kind),e.team,r1(e.pos.x),r1(e.pos.z),r1(e.m.rotation.y),Math.ceil(e.hp),Math.round(e.prog*100),e.fc||0,e.ft||0,e.queue.map(u=>K().indexOf(u)),r1(e.t),q?[q.k,r1(q.t),q.dur]:0,e.rally?[r1(e.rally.x),r1(e.rally.z)]:0,e.team&&o&&o.t!='hold'?[o.t,r1((o.e?o.e.pos:o).x),r1((o.e?o.e.pos:o).z)]:0,e.max,e.team&&e.wp?e.wp.map(w=>[w.t,r1((w.e?w.e.pos:w).x),r1((w.e?w.e.pos:w).z)]):0,e.kills||0,e.rq?e.rq.map(j=>j.k):0]}
 function hostStep(dt){for(let g=1;g<np;g++){P[g].money+=(CFG.baseIncome+P[g].hqLvl*CFG.hqBonus+owned(g)*CFG.pointBonus)*dt;P[g].energy+=ents.filter(e=>e.team==g&&e.kind=='reactor'&&e.prog>=1).length*CFG.reactorRate*dt}
  ready2=guests.every((_,i)=>rdy[i+1]);
  if((sendT-=dt)>0)return;sendT=np>2?.15:.1;const now=performance.now(),chunks=[[]],ids=[];let size=0;
@@ -699,9 +706,9 @@ function hostStep(dt){for(let g=1;g<np;g++){P[g].money+=(CFG.baseIncome+P[g].hqL
  if(!ready2){room.emit('snap',{bal:{d:DEF,c:CFG}}).catch(()=>{});const n=Math.ceil(curMap.t.length/150)||1;
   for(let i=0;i<n;i++)room.emit('snap',{map:{i,n,s:starts(curMap),p:pts(curMap),t:curMap.t.slice(i*150,i*150+150)}}).catch(()=>{})}}
 function applySnap(rows,ids){const have=new Map(ents.map(e=>[e.id,e])),keys=K();
- for(const r of rows){const[id,k,team,x,z,rot,hp,prog,fc,ft,q,t,res,rally,o,max,wp,kills]=r;let e=have.get(id);
+ for(const r of rows){const[id,k,team,x,z,rot,hp,prog,fc,ft,q,t,res,rally,o,max,wp,kills,rqk]=r;let e=have.get(id);
   if(!e){e=add(keys[k],sw(team,slot),x,z,prog>=100);e.id=id;e.hp=hp;e.fc=fc;have.set(id,e)}
-  if(hp<e.hp)hurt(e);const shoot=fc!==e.fc;Object.assign(e,{kills,tx:x,tz:z,hp,max,prog:prog/100,t,ft,fc,queue:q.map(i=>keys[i]),research:res?{k:res[0],t:res[1],dur:res[2]}:null,rally:rally?{x:rally[0],z:rally[1]}:null,order:o?{t:o[0],x:o[1],z:o[2]}:null,wp:wp?wp.map(w=>({t:w[0],x:w[1],z:w[2]})):[]});e.m.rotation.y=rot;
+  if(hp<e.hp)hurt(e);const shoot=fc!==e.fc;Object.assign(e,{kills,tx:x,tz:z,hp,max,prog:prog/100,t,ft,fc,queue:q.map(i=>keys[i]),research:res?{k:res[0],t:res[1],dur:res[2]}:null,rq:rqk?rqk.map(k=>({k})):[],rally:rally?{x:rally[0],z:rally[1]}:null,order:o?{t:o[0],x:o[1],z:o[2]}:null,wp:wp?wp.map(w=>({t:w[0],x:w[1],z:w[2]})):[]});e.m.rotation.y=rot;
   if(shoot){e.kick=1;e.aimT=DEF[e.kind].rate+.4;const v=have.get(ft);if(v){reveal(e,v);if(stat(e).burst)e.volley={n:stat(e).hits,t:0,v};else shot(e,v)}}}
  if(ids){const live=new Set(ids);ents=ents.filter(e=>live.has(e.id)||(die(e),false))}
  if(sel.some(e=>!ents.includes(e)))setSel(sel.filter(e=>ents.includes(e)))}
@@ -710,7 +717,7 @@ const flush=()=>room.emit('cmd',{to:peer,ready:1,ts:performance.now(),q:pend.sli
 function guestStep(dt){for(const e of ents){const f=Math.min(1,dt*12);e.pos.x+=(e.tx-e.pos.x)*f;e.pos.z+=(e.tz-e.pos.z)*f}
  if((sendT-=dt)<=0){sendT=.25;flush()}
  if(time-got>6)say('Connection to the host lost.')}
-function start(m){mode=m;count=3;setColors(m=='host'||m=='guest'?colors:[0,1,2,3]);for(let i=0;i<4;i++)facs[i]=m=='solo'?(i?0:+$('sfac').value||0):m=='host'||m=='guest'?netFacs[i]||0:0;if(m!='guest'){applyMap(curMap,m);const[a,b]=curMap.s[0];focus.x=a;focus.z=b}$('menu').style.display='none';if(m!='solo'){$('adm').style.display='none';$('admin').style.display='none'}say(m=='solo'?'Click your headquarters to build a barracks.':`You are ${PN[colors[slot]].toLowerCase()}. Click your headquarters to build.`)}
+function start(m){mode=m;count=3;setColors(m=='host'||m=='guest'?colors:[0,1,2,3]);for(let i=0;i<4;i++)facs[i]=m=='solo'?(i?1-(+$('sfac').value||0):+$('sfac').value||0):m=='host'||m=='guest'?netFacs[i]||0:0;if(m!='guest'){applyMap(curMap,m);const[a,b]=curMap.s[0];focus.x=a;focus.z=b}$('menu').style.display='none';if(m!='solo'){$('adm').style.display='none';$('admin').style.display='none'}say(m=='solo'?'Click your headquarters to build a barracks.':`You are ${PN[colors[slot]].toLowerCase()}. Click your headquarters to build.`)}
 function onSnap(msg){const d=msg.data;if(hosting||!peer||msg.peer!==peer||!d||d.to&&d.to!==room.peers().find(p=>p.sameTab)?.peer)return;
  if(d.bal){for(const k in d.bal.d)Object.assign(DEF[k],d.bal.d[k]);Object.assign(CFG,d.bal.c);return}
  if(d.map){const m=d.map;mparts[m.i]=m.t;if(Object.keys(mparts).length==m.n)gmap={s:m.s,p:m.p,t:Array.from({length:m.n},(_,i)=>mparts[i]).flat()};return}
@@ -749,7 +756,7 @@ function applyMap(map,m){for(const e of ents)scene.remove(e.m);ents=[];sel=[];fo
  for(const c of points)if(c.ring)for(const o of[c.ring,c.fill,c.pole,c.flag,c.edge])scene.remove(o);
  points.splice(0,points.length,...(m=='edit'?map.p:pts(map)).map(([x,z])=>({x,z,v:0,owner:-1,last:-1})));
  vis.fill(0);explored.fill(m=='edit'?1:0);fog.visible=m!='edit';fogT=0;
- (m=='guest'?[]:starts(map).slice(0,m=='host'?np:m=='solo'?2:4)).forEach(([x,z],t)=>{add('hq',t,x,z);if(m=='edit')return;const dx=x<0?1:-1,dz=z<0?1:-1;for(const i of[5,7])add('rifle',t,x+dx*i,z+dz*6);if(t&&m=='solo')add('barracks',t,x+dx*8,z-dz*2)})}
+ (m=='guest'?[]:starts(map).slice(0,m=='host'?np:m=='solo'?2:4)).forEach(([x,z],t)=>{add('hq',t,x,z);if(m=='edit')return;const dx=x<0?1:-1,dz=z<0?1:-1;if(t&&m=='solo')add('barracks',t,x+dx*8,z-dz*2)})}
 function paintMap(ev,erase){const g=groundAt(ev);if(!g)return;const mirror=$('mirror').checked,x=Math.max(-61,Math.min(61,Math.floor(g.x/2)*2+1)),z=Math.max(-61,Math.min(61,Math.floor(g.z/2)*2+1)),before=JSON.stringify(edMap);
  const spots=mirror?[[x,z],[-x,-z]]:[[x,z]],k=['rock','tree','water'].indexOf(tool),what=erase?'erase':tool;
  if(/^p\d/.test(what)){const i=what[1]-1;edMap.s=starts(edMap);const c=v=>Math.max(-59,Math.min(59,Math.round((v-3)/2)*2+3)),a=c(g.x),b=c(g.z);edMap.s[i]=[a,b];if(mirror)edMap.s[i^1]=[-a,-b]}
@@ -784,14 +791,20 @@ for(const [id,to]of[['tosingle','single'],['tomulti','multi'],['tohost','host'],
 $('leave').onclick=()=>leaveLobby();
 showScreen('main');
 function renderLobby(){if(!lob||mode)return;showScreen('lobby');const i=myIndex(),me=lob.list[i];
- $('lplayers').textContent=Array.from({length:lob.n},(_,k)=>{const p=lob.list[k],team=lob.ally[0]==lob.ally[2]?` · team ${lob.ally[k]+1}`:'';return `${k?'Player '+(k+1):'Host'}${k==i?' (you)':''}${team}: ${p?PN[p.color]+', '+(p.fac==1?'Gothic':'Academy')+(k?p.ready?', ready':', not ready':''):'open slot'}`}).join('\n');
+ $('hostmap').style.display=hosting?'':'none';$('lplayers').textContent=`Map: ${lob.map}\n`+Array.from({length:lob.n},(_,k)=>{const p=lob.list[k],team=lob.ally[0]==lob.ally[2]?` · team ${lob.ally[k]+1}`:'';return `${k?'Player '+(k+1):'Host'}${k==i?' (you)':''}${team}: ${p?PN[p.color]+', '+(p.fac==1?'Gothic':'Academy')+(k?p.ready?', ready':', not ready':''):'open slot'}`}).join('\n');
  swatches.forEach((b,v)=>{b.disabled=lob.list.some((p,k)=>k!=i&&p.color==v);b.style.outline=me&&me.color==v?'3px solid #222':'none'});
  $('ready').style.display=hosting?'none':'';if(me)$('faction').value=me.fac||0;$('ready').textContent=me&&me.ready?'Not ready':'Ready';
  $('begin').style.display=hosting?'':'none';$('begin').disabled=!(lob.list.length==lob.n&&lob.list.every(p=>p.ready))}
 const sendLobby=()=>{if(hosting&&!mode&&lob)room.emit('snap',{lob}).catch(()=>{})};
 function change(patch){if(!lob||mode)return;const i=myIndex(),me=lob.list[i];if(!me)return;
  if(hosting){if(patch.color!==undefined&&lob.list.some((p,k)=>k&&p.color==patch.color))return;Object.assign(me,patch);sendLobby();renderLobby()}else room.emit('cmd',{to:peer,lob:{...me,...patch}}).catch(()=>{})}
-function openLobby(n,al){np=n;ally=al;hosting=true;guests=[];lob={n,ally:al,list:[{id:null,color:0,ready:true,fac:+$('faction').value||0}]};room.presence({host:true});lobTimer=setInterval(sendLobby,1000);renderLobby()}
+const mapName=m=>m===DMAP?'Standard':'Custom';
+function lobbyMap(){if(!hosting||mode||!lob)return;const text=$('lmap').value.trim();let map=DMAP;
+ if(text)try{const m=JSON.parse(text),num=v=>Number.isFinite(v)&&Math.abs(v)<=62,pair=q=>Array.isArray(q)&&num(q[0])&&num(q[1]);
+  if(!Array.isArray(m.s)||m.s.length<2||!m.s.every(pair)||!m.p.every(pair))throw 0;map={s:m.s.slice(0,4),p:m.p.slice(0,6),t:(m.t||[]).filter(t=>[0,1,2].includes(t[0])&&num(t[1])&&num(t[2])).slice(0,300)}}catch(e){$('mpmsg').textContent='That map code is not valid.';return}
+ curMap=map;lob.map=mapName(map);lob.list.forEach((p,k)=>{if(k)p.ready=false});$('mpmsg').textContent=`${lob.map} map selected. Players need to ready up again.`;sendLobby();renderLobby()}
+$('lmapuse').onclick=lobbyMap;
+function openLobby(n,al){np=n;ally=al;hosting=true;guests=[];lob={n,ally:al,map:mapName(curMap),list:[{id:null,color:0,ready:true,fac:+$('faction').value||0}]};room.presence({host:true});lobTimer=setInterval(sendLobby,1000);renderLobby()}
 function hostCmd(msg,d){let p=lob.list.find(q=>q.id===msg.peer);
  if(d.leave){if(p){lob.list=lob.list.filter(q=>q!==p);sendLobby();renderLobby()}return}
  if(d.join&&!p){if(lob.list.length>=lob.n)return room.emit('snap',{to:msg.peer,full:1}).catch(()=>{});let color=0;while(lob.list.some(q=>q.color==color))color++;lob.list.push(p={id:msg.peer,color,ready:false,fac:0})}
