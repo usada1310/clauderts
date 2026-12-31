@@ -99,7 +99,7 @@ canvas#view{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 <canvas class="p" id="map" width="128" height="128"></canvas>
 <div class="p" id="menu"><h1>Crystal Front</h1>
 <div id="s-main"><button id="tosingle">Single player</button><button id="tomulti">Multiplayer</button></div>
-<div id="s-single" style="display:none"><label>Faction <select id="sfac"><option value="0">Academy</option><option value="1">Gothic</option></select></label><button id="solo">Start game</button><button id="mapedit">Map editor</button><button id="back1">Back</button></div>
+<div id="s-single" style="display:none"><label>Faction <select id="sfac"><option value="0">Academy</option><option value="1">Gothic</option></select></label><label>AI difficulty <select id="sdiff"><option value="0">Normal</option><option value="1">Hard</option></select></label><button id="solo">Start game</button><button id="mapedit">Map editor</button><button id="back1">Back</button></div>
 <div id="s-multi" style="display:none"><button id="tohost">Host</button><button id="tojoin">Join</button><button id="back2">Back</button></div>
 <div id="s-host" style="display:none"><button id="host" disabled>1v1</button><button id="host3" disabled>1v1v1</button><button id="host4" disabled>2v2</button><button id="back3">Back</button></div>
 <label id="custom" style="display:none"><input type="checkbox" id="usemap"> Play on my custom map</label>
@@ -169,7 +169,7 @@ const CFG={baseIncome:8,hqBonus:1.5,attackBonus:1,armorPerLevel:1,minHit:1,react
 const DEFAULTS_CLEAN=JSON.stringify({DEF,CFG});
 try{const v=JSON.parse(null);if(!v.v)for(const k of['shotgun','sniper'])if(v.DEF[k]){delete v.DEF[k].cost;delete v.DEF[k].en}if(!(v.v>=4))for(const k in v.DEF){const o=v.DEF[k];if(!o.speed)delete o.arm;else if(k!='lighttank'&&k!='heavytank')delete o.speed;if(k=='reactor')delete o.hp}if(!(v.v>=5)&&v.DEF.rocket)delete v.DEF.rocket.splash;if(!(v.v>=6))for(const k of['reactor','turret'])if(v.DEF[k])delete v.DEF[k].cost;if(!(v.v>=7)){if(v.DEF.sniper){delete v.DEF.sniper.cost;delete v.DEF.sniper.en}if(v.DEF.lighttank)delete v.DEF.lighttank.arm}if(!(v.v>=8))for(const[k,f]of[['sniper','sight'],['turret','sight'],['wall','build']])if(v.DEF[k])delete v.DEF[k][f];if(!(v.v>=9)){delete v.CFG.pointBonus;for(const[k,...f]of[['hq','pop'],['dorm','pop','cost'],['reactor','cost','hp'],['factory','cost'],['tech','cost','en'],['sniper','sight'],['turret','sight'],['shotgun','delay']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x]}for(const k in v.DEF){delete v.DEF[k].s;delete v.DEF[k].r}if(!(v.v>=11))for(const[k,...f]of[['dorm','arm'],['turret','dmg','rate','hp','arm'],['hq','hp'],['heavytank','range','rate','hp'],['lighttank','rate','hp'],['sniper','speed'],['smg','speed']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=10)&&v.DEF.heavytank){delete v.DEF.heavytank.range;delete v.DEF.heavytank.pop}if(!(v.v>=12))for(const[k,...f]of[['smg','cost'],['sniper','hp'],['rocket','cost','en'],['wall','hp']])if(v.DEF[k])for(const x of f)delete v.DEF[k][x];if(!(v.v>=13)){if(v.DEF.sniper)delete v.DEF.sniper.dmg;if(v.DEF.rocket)delete v.DEF.rocket.hp}if(!(v.v>=14)){if(v.DEF.rocket)delete v.DEF.rocket.hp;if(v.DEF.heavytank)delete v.DEF.heavytank.minRange}if(!(v.v>=15))for(const k in v.DEF)if(k!='sniper'&&v.DEF[k].speed)delete v.DEF[k].sight;if(!(v.v>=16))for(const k of['armory','vehiclearmory'])if(v.DEF[k])delete v.DEF[k].hp;if(!(v.v>=17)&&v.DEF.heavytank)delete v.DEF.heavytank.minRange;if(!(v.v>=18)){delete v.CFG.researchTime;delete v.CFG.researchTimeStep;if(v.DEF.heavytank)delete v.DEF.heavytank.minRange}for(const k in v.DEF)Object.assign(DEF[k],v.DEF[k]);Object.assign(CFG,v.CFG)}catch(e){}
 
-let nid=0,ents=[],sel=[],money=50,energy=0,vatk=0,varm=0,barm=0,buildTimer=0,buildCount=0,grid,hqLvl=0,atk=0,arm=0,foeTimer=0,wave=3,time=0,over=false,placing=null,ghost,zones=[];
+let specT=0,nid=0,ents=[],sel=[],money=50,energy=0,vatk=0,varm=0,barm=0,buildTimer=0,buildCount=0,grid,hqLvl=0,atk=0,arm=0,foeTimer=0,wave=3,time=0,over=false,placing=null,ghost,zones=[];
 const groups={};let attackMode=false;
 const points=[[0,0],[-39,-39],[39,39]].map(([x,z])=>({x,z,v:0,owner:-1,last:-1}));let capT=0;
 const owned=t=>points.filter(c=>c.owner==t).length;
@@ -462,7 +462,9 @@ function spawnSpot(b,r,to){useNav(r);let dx=to?to.x-b.pos.x:0,dz=to?to.z-b.pos.z
   const spot=list.find(([x,z])=>!ents.some(u=>isUnit(u)&&Math.hypot(u.pos.x-x,u.pos.z-z)<u.r+r))||list[0];return[spot[0],spot[1]]}
  return[b.pos.x,b.pos.z+b.r+1.5]}
 function clear(x0,z0,x1,z1,stop){const l=Math.hypot(x1-x0,z1-z0),L=l-stop;if(L<=0)return true;const dx=(x1-x0)/l,dz=(z1-z0)/l;
- for(const[bx,bz,h]of boxes){let H=h+gap-.05;const near=Math.max(Math.abs(x0-bx),Math.abs(z0-bz));if(near<H)H=near-.01;let lo=0,hi=L;
+ for(const[bx,bz,h,round]of boxes){
+  if(round){const R=Math.min(h,Math.hypot(x0-bx,z0-bz)-.01),t=Math.max(0,Math.min(L,(bx-x0)*dx+(bz-z0)*dz));if(Math.hypot(x0+dx*t-bx,z0+dz*t-bz)<R)return false;continue}
+  let H=h+gap-.05;const near=Math.max(Math.abs(x0-bx),Math.abs(z0-bz));if(near<H)H=near-.01;let lo=0,hi=L;
   for(const[p,d,c]of[[x0,dx,bx],[z0,dz,bz]]){if(Math.abs(d)<1e-9){if(Math.abs(p-c)>=H)hi=-1}else{const a=(c-H-p)/d,b=(c+H-p)/d;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b))}}
   if(lo<hi)return false}return true}
 function freeStart(x0,z0){const c=cell(x0,z0);if(!nav[c])return c;let best=c,bd=1e9;
@@ -478,12 +480,14 @@ function findPath(x0,z0,x1,z1,stop){const start=freeStart(x0,z0),snapped=start!=
  const path=[];for(let c=best;c!==start;c=from[c])path.unshift({x:c%N-61.5,z:(c/N|0)-61.5});if(snapped)path.unshift({x:start%N-61.5,z:(start/N|0)-61.5});return path}
 function moveTo(e,x,z,stop,dt,skip){if(Math.hypot(x-e.pos.x,z-e.pos.z)<=stop)return true;useNav(DEF[e.kind].r);
  // nearby standing units are obstacles to walk around (the unit being chased is not)
- const base=boxes,open=nav,near=ents.filter(u=>u!==e&&u!==skip&&u.still>.15&&isUnit(u)&&dist(u,e)<16);
+ const base=boxes,open=nav,near=ents.filter(u=>u!==e&&u!==skip&&u.still>.15&&isUnit(u)&&dist(u,e)<40);
  if(!skip&&near.some(u=>Math.hypot(u.pos.x-x,u.pos.z-z)<u.r+e.r*.5&&dist(u,e)<u.r+e.r+.4))return true;
- const around=base.concat(near.map(u=>[u.pos.x,u.pos.z,e.r+u.r-.15-gap]));if(e.through>0)e.through-=dt;boxes=e.through>0?base:around;
+ if(!skip){const left=Math.hypot(x-e.pos.x,z-e.pos.z);
+  if(e.goal!==x+','+z||left<e.best-.5){e.goal=x+','+z;e.best=left;e.stall=0}else if((e.stall=(e.stall||0)+dt)>3&&left<8){e.goal='';return true}}
+ const around=base.concat(near.map(u=>[u.pos.x,u.pos.z,e.r+u.r-.15,true]));if(e.through>0)e.through-=dt;boxes=e.through>0?base:around;
  let tx=x,tz=z;
  if(!clear(e.pos.x,e.pos.z,x,z,stop)){
-  e.rt=(e.rt||0)-dt;if(!e.path||e.pv!==navVer||Math.hypot(e.gx-x,e.gz-z)>2||e.rt<=0&&(e.wait>.6||e.path.length&&!clear(e.pos.x,e.pos.z,e.path[0].x,e.path[0].z,0))){e.rt=.5;const g=open.slice();for(const u of near){const H=e.r+u.r-.15;for(let ux=u.pos.x-H-1;ux<=u.pos.x+H+1;ux++)for(let uz=u.pos.z-H-1;uz<=u.pos.z+H+1;uz++){const c=cell(ux,uz);if(Math.abs(c%N-61.5-u.pos.x)<H&&Math.abs((c/N|0)-61.5-u.pos.z)<H)g[c]=1}}
+  e.rt=(e.rt||0)-dt;if(!e.path||e.pv!==navVer||Math.hypot(e.gx-x,e.gz-z)>2||e.rt<=0&&(e.wait>.6||e.path.length&&!clear(e.pos.x,e.pos.z,e.path[0].x,e.path[0].z,0))){e.rt=.5;const g=open.slice();for(const u of near){const H=e.r+u.r-.15;for(let ux=u.pos.x-H-1;ux<=u.pos.x+H+1;ux++)for(let uz=u.pos.z-H-1;uz<=u.pos.z+H+1;uz++){const c=cell(ux,uz);if(Math.hypot(c%N-61.5-u.pos.x,(c/N|0)-61.5-u.pos.z)<H)g[c]=1}}
    nav=g;boxes=around;e.path=findPath(e.pos.x,e.pos.z,x,z,stop);e.through=0;nav=open;
    const miss=p=>{const l=p[p.length-1]||{x:e.pos.x,z:e.pos.z};return Math.hypot(l.x-x,l.z-z)};
    if(near.length&&miss(e.path)>Math.max(stop,.8)+e.r+1.5){boxes=base;const plain=findPath(e.pos.x,e.pos.z,x,z,stop);if(miss(plain)+1<miss(e.path)){e.path=plain;e.through=.8}else boxes=around}e.pv=navVer;e.gx=x;e.gz=z}
@@ -586,16 +590,21 @@ function separate(dt){for(const a of ents){if(!isUnit(a))continue;const R=gapR(a
  for(const b of ents)if(!isUnit(b))out(b.pos.x,b.pos.z,b.r);for(const t of terr)out(t.x,t.z,1);
  a.pos.x=Math.max(-61.5,Math.min(61.5,a.pos.x));a.pos.z=Math.max(-61.5,Math.min(61.5,a.pos.z))}}
 let facT=0;
-function aiSide(k,x,z){if(k!='turret'&&k!='reactor')return true;const hq=ents.find(e=>e.team==1&&e.kind=='hq'),p=ents.find(e=>e.team==0&&e.kind=='hq');if(!hq||!p)return true;
- const dx=p.pos.x-hq.pos.x,dz=p.pos.z-hq.pos.z,f=((x-hq.pos.x)*dx+(z-hq.pos.z)*dz)/(Math.hypot(dx,dz)||1);return k=='turret'?f>4:f<-3}
+function aiSide(k,x,z){const front=['turret','barracks','factory','specops'].includes(k);if(!front&&k!='reactor')return true;const hq=ents.find(e=>e.team==1&&e.kind=='hq'),p=ents.find(e=>e.team==0&&e.kind=='hq');if(!hq||!p)return true;
+ const dx=p.pos.x-hq.pos.x,dz=p.pos.z-hq.pos.z,f=((x-hq.pos.x)*dx+(z-hq.pos.z)*dz)/(Math.hypot(dx,dz)||1);return front?f>4:f<-3}
 function enemy(dt){if((capT+=dt)>30){capT=0;const u=ents.find(e=>e.team==1&&isUnit(e)&&!e.order),c=points.filter(c=>c.owner!=1),q=c[Math.random()*c.length|0];if(u&&q)u.order={t:'amove',x:q.x,z:q.z}}
-const bases=ents.filter(e=>e.team==1&&!isUnit(e));
+const bases=ents.filter(e=>e.team==1&&!isUnit(e)),hard=$('sdiff').value=='1';
+ const built=k=>bases.find(e=>e.kind==k&&e.prog>=1),train1=(b,u)=>{if(b&&b.queue.length<3&&used(1)+DEF[u].pop<=cap(1))b.queue.push(u)};
  const reac=bases.filter(e=>e.kind=='reactor'&&e.prog>=1).length;
  if((foeTimer+=dt)>CFG.enemySpawn/(1+.15*reac)){foeTimer=0;const b=bases.find(e=>e.kind=='barracks');if(b&&used(1)<cap(1))b.queue.push(['rifle','rifle','shotgun','sniper'][Math.random()*4|0])}
- const lack=!ents.some(e=>e.team==1&&e.kind=='barracks')?'barracks':time>270&&!ents.some(e=>e.team==1&&e.kind=='factory')?'factory':null;
- if((facT+=dt)>25){facT=0;const f=ents.find(e=>e.team==1&&e.kind=='factory'&&e.prog>=1);if(f&&used(1)+2<=cap(1))f.queue.push('lighttank')}
+ // hard: spec ops counters whatever the player's army mostly is, measured in population
+ if(hard&&(specT+=dt)>CFG.enemySpawn){specT=0;let inf=0,veh=0;for(const e of ents)if(!e.team&&isUnit(e)){if(DEF[e.kind].tank)veh+=DEF[e.kind].pop;else inf+=DEF[e.kind].pop}
+  train1(built('specops'),veh>inf&&built('tech')?'rocket':'smg')}
+ const order=['barracks','reactor','turret','factory','armory','specops','tech','vehiclearmory'];
+ const lack=hard?order.find(k=>!bases.some(e=>e.kind==k)&&(!DEF[k].req||built(DEF[k].req)))||null:!bases.some(e=>e.kind=='barracks')?'barracks':time>270&&!bases.some(e=>e.kind=='factory')?'factory':null;
+ if((facT+=dt)>25){facT=0;const f=ents.find(e=>e.team==1&&e.kind=='factory'&&e.prog>=1);train1(f,hard&&built('vehiclearmory')&&Math.random()<.4?'heavytank':'lighttank')}
  const need=used(1)>=cap(1)-2&&!bases.some(e=>e.kind=='dorm'&&e.prog<1)&&bases.filter(e=>e.kind=='dorm').length<4;buildTimer+=dt;
- if((buildTimer>CFG.enemyBuild||(need||lack)&&buildTimer>8)&&bases.length){buildTimer=0;const k=lack||(need?'dorm':buildCount%2?'turret':'reactor'),h=DEF[k].s/2;
+ if((buildTimer>(hard?30:CFG.enemyBuild)||(need||lack)&&buildTimer>(hard?15:8))&&bases.length){buildTimer=0;const k=hard&&need?'dorm':lack||(need?'dorm':buildCount%2?'turret':'reactor'),h=DEF[k].s/2;
   if(bases.filter(e=>e.kind==k).length<(k=='turret'?6:4)||need||lack)for(let i=0;i<250;i++){const a=bases[Math.random()*bases.length|0],snap1=v=>Math.round((v+(Math.random()-.5)*20-h)/2)*2+h,x=snap1(a.pos.x),z=snap1(a.pos.z);if(!aiSide(k,x,z))continue;
    if(!onTerr(x,z,h)&&Math.abs(x)<=62-h&&Math.abs(z)<=62-h&&!ents.some(e=>!isUnit(e)&&Math.abs(e.pos.x-x)<e.r+h+1&&Math.abs(e.pos.z-z)<e.r+h+1)){add(k,1,x,z,false);buildCount++;break}}}
  const army=ents.filter(e=>e.team==1&&isUnit(e)&&!e.order);
@@ -992,7 +1001,7 @@ function applyMap(map,m){for(const e of ents)scene.remove(e.m);ents=[];sel=[];fo
  for(const c of points)if(c.ring)for(const o of[c.ring,c.fill,c.pole,c.flag,c.edge])scene.remove(o);
  points.splice(0,points.length,...(m=='edit'?map.p:pts(map)).map(([x,z])=>({x,z,v:0,owner:-1,last:-1})));
  vis.fill(0);explored.fill(m=='edit'?1:0);fog.visible=m!='edit';fogT=0;
- (m=='guest'?[]:starts(map).slice(0,m=='host'?np:m=='solo'?2:4)).forEach(([x,z],t)=>{add('hq',t,x,z);if(m=='edit')return;const dx=x<0?1:-1,dz=z<0?1:-1;if(t&&m=='solo')add('barracks',t,x+dx*8,z-dz*2)})}
+ (m=='guest'?[]:starts(map).slice(0,m=='host'?np:m=='solo'?2:4)).forEach(([x,z],t)=>{add('hq',t,x,z);if(m=='edit')return;const dx=x<0?1:-1,dz=z<0?1:-1})}
 function paintMap(ev,erase){const g=groundAt(ev);if(!g)return;const mirror=$('mirror').checked,x=Math.max(-61,Math.min(61,Math.floor(g.x/2)*2+1)),z=Math.max(-61,Math.min(61,Math.floor(g.z/2)*2+1)),before=JSON.stringify(edMap);
  const spots=mirror?[[x,z],[-x,-z]]:[[x,z]],k=['rock','tree','water'].indexOf(tool),what=erase?'erase':tool;
  if(/^p\d/.test(what)){const i=what[1]-1;edMap.s=starts(edMap);const c=v=>Math.max(-59,Math.min(59,Math.round((v-3)/2)*2+3)),a=c(g.x),b=c(g.z);edMap.s[i]=[a,b];if(mirror)edMap.s[i^1]=[-a,-b]}
