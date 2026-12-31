@@ -54,7 +54,7 @@ function peerRoom(){if(!window.Peer)return null;const on={},PRE='crystalfront-';
  const list=()=>[{peer:me,sameTab:true,presence:{}}];
  const msg=t=>$('mpmsg').textContent=t;
  function wire(c){conns.push(c);c.on('data',m=>on[m.t]&&on[m.t]({data:m.d,peer:c.peer,sameTab:false}));c.on('close',()=>peersFn({peers:list(),left:[{peer:c.peer}]}))}
- const room={leave:()=>{const old=node,open=conns.splice(0);node=null;setTimeout(()=>{open.forEach(c=>c.close());old&&old.destroy()},300)},emit:async(t,d)=>{for(const c of conns)if(c.open&&(!d.to||d.to===c.peer))c.send({t,d})},on:(t,f)=>on[t]=f,peers:list,onPeers:f=>{peersFn=f},
+ const room={emit:async(t,d)=>{for(const c of conns)if(c.open&&(!d.to||d.to===c.peer))c.send({t,d})},on:(t,f)=>on[t]=f,peers:list,onPeers:f=>{peersFn=f},
   presence:async p=>{if(!p.host||node)return;const code=Math.random().toString(36).slice(2,7).toUpperCase();node=new Peer(PRE+code);
    node.on('open',id=>{me=id;msg('Your game code is '+code+'. Send it to your opponent and keep this tab visible.')});
    node.on('connection',c=>{if(conns.length>2)return c.close();wire(c)});node.on('error',e=>msg('Connection error: '+e.type))}};
@@ -86,18 +86,18 @@ ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;R.shadowMap.enabled=true;
 
 const COL=[0x2f6fdb,0xd8483e,0x35a853,0x8e5bd6];
 const DEF={hq:{pop:6,hp:1000,arm:1,s:6,dmg:6,hits:1,range:9,rate:.6},barracks:{hp:400,arm:1,s:6,cost:150,build:15},armory:{hp:400,arm:1,s:6,cost:200,build:20,req:'barracks'},
- vehiclearmory:{hp:400,arm:1,s:6,cost:200,build:20,req:'factory'},reactor:{hp:150,arm:-1,s:4,cost:75,build:18},factory:{hp:500,arm:1,s:6,cost:200,build:25,req:'barracks'},
- specops:{hp:350,arm:1,s:6,cost:200,build:22,req:'armory'},tech:{hp:350,arm:1,s:6,cost:200,en:50,build:25,req:'barracks'},
+ vehiclearmory:{hp:400,arm:1,s:6,cost:200,build:20,req:'factory'},reactor:{hp:150,arm:-1,s:4,cost:75,build:18},factory:{hp:500,arm:1,s:6,cost:175,build:25,req:'barracks'},
+ specops:{hp:350,arm:1,s:6,cost:175,build:22,req:'armory'},tech:{hp:350,arm:1,s:6,cost:200,en:50,build:25,req:'barracks'},
  dorm:{pop:6,hp:300,arm:0,s:4,cost:75,build:12},
  wall:{hp:250,arm:2,s:2,cost:10,build:10},
  turret:{hp:300,arm:2,s:2,cost:150,build:14,dmg:9,hits:1,range:12,rate:.4},
  rifle:{from:'barracks',en:0,hp:60,arm:0,r:.7,cost:60,time:6,speed:5.5,dmg:4,hits:2,range:9,rate:.8,delay:.25},
  shotgun:{from:'barracks',en:15,hp:60,arm:0,r:.75,cost:45,time:8,speed:7.15,dmg:2,hits:6,range:4,rate:1,delay:.15},
- sniper:{from:'barracks',en:30,hp:50,arm:0,r:.65,cost:45,time:11,speed:5,dmg:14,hits:1,range:16,rate:2.8,delay:1.2,vsInf:5},
+ sniper:{from:'barracks',en:30,hp:60,arm:-1,r:.65,cost:45,time:11,speed:5,dmg:14,hits:1,range:16,rate:2.8,delay:1.2,vsInf:5},
  lighttank:{from:'factory',tank:1,hp:180,arm:2,r:1.8,cost:150,en:50,time:14,speed:6.5,dmg:18,hits:1,range:10,rate:1.6,delay:1},
  heavytank:{from:'factory',tank:1,hp:400,arm:3,r:2.4,cost:300,en:150,time:24,speed:3.5,dmg:60,hits:1,range:12,rate:3,delay:1.5,splash:3,req:'vehiclearmory',minRange:4},
  smg:{from:'specops',en:25,hp:60,arm:0,r:.7,cost:60,time:9,speed:7.15,dmg:1,hits:3,vsInf:4,range:7,rate:.8,delay:.15},
- rocket:{from:'specops',en:45,hp:60,arm:0,r:.7,cost:90,time:12,speed:5,dmg:25,hits:1,vsVeh:25,splash:2,range:10,rate:2.5,delay:.6,req:'tech'}};
+ rocket:{from:'specops',en:45,hp:60,arm:0,r:.7,cost:90,time:12,speed:5,dmg:25,hits:1,vsVeh:30,splash:2,range:10,rate:2.5,delay:.6,req:'tech'}};
 for(const k in DEF)if(DEF[k].speed)DEF[k].pop=k=='heavytank'?4:k=='lighttank'?2:1;
 DEF.sniper.leeway=7;DEF.heavytank.leeway=9;for(const k in DEF)if(DEF[k].speed&&!DEF[k].leeway)DEF[k].leeway=3;
 for(const k in DEF)DEF[k].sight=k=='wall'?0:k=='sniper'||k=='turret'?24:k=='hq'?18:DEF[k].speed?15:12;
@@ -146,10 +146,129 @@ function building(g,kind,c){const s=DEF[kind].s;part(g,Box(s,.5,s),0x8a8478,0,.2
  if(kind=='dorm'){hall(g,0,0,3.3,2.2,2.5,c,0xf1d9b5,1.2);for(const x of[-.8,.8]){part(g,Box(.6,.6,.5),TRIM,x,3.2,.9);win(g,x,3.15,1.16)}}
  if(kind=='wall'){part(g,Box(2,1.4,2),0xc9bfa8,0,1.2,0);part(g,Box(2,.18,2),c,0,1.95,0);for(const x of[-.7,.7])for(const z of[-.7,.7])part(g,Box(.6,.45,.6),0xc9bfa8,x,2.25,z)}
  if(kind=='turret'){part(g,Cyl(.82,.95,1.6,16),0xc9bfa8,0,1.3,0);part(g,Cyl(.98,.98,.2,16),TRIM,0,2.15,0);const h=new THREE.Group();h.position.y=2.8;for(let i=0;i<8;i++){const a=i*Math.PI/4;part(g,Box(.36,.3,.3),0xc9bfa8,Math.sin(a)*.84,2.4,Math.cos(a)*.84).rotation.y=a}g.add(h);g.userData.head=h;part(h,Cyl(.6,.65,.6,16),c,0,0,0);part(h,Ball(.45),c,0,.3,0);part(h,Cyl(.14,.18,1.6,12),0x2c2c34,0,0,1).rotation.x=Math.PI/2}}
-function tank(g,kind,c){const k=DEF[kind].r,h=kind=='heavytank';ink(part(g,Box(k*1.4,k*.45,k*2),c,0,k*.6,0),1.03);ink(part(g,Box(k*1.2,k*.2,k*1.6),c,0,k*.9,-k*.1),1.03);
- for(const x of[-.85,.85]){part(g,Box(k*.32,k*.14,k*2.2),0x2c2c34,x*k,k*.66,0);for(const z of[-.8,-.27,.27,.8])part(g,Cyl(.5,.5,.4,16),0x3b3b44,x*k,k*.32,z*k).rotation.z=Math.PI/2}
- ink(part(g,Cyl(k*.45,k*.6,k*.45,20),STONE,0,k*1.22,0),1.04);part(g,Ball(.3),c,0,k*1.5,-k*.1);
- const b=part(g,Cyl(h?k*.16:.12,h?k*.16:.12,k*(h?1.5:1.1),24),0x2c2c34,0,k*1.22,k*(h?1.1:.9));b.rotation.x=Math.PI/2;ink(b,1.06);g.userData.barrel=b;b.userData.z=b.position.z}
+
+// Tank commander popping out of the top cupola hatch
+function commander(g,kind,c,x,y,z,sc){
+ const cm=new THREE.Group();cm.position.set(x,y,z);cm.scale.setScalar(sc);g.add(cm);
+ const h=kind=='heavytank',skin=0xffe0c8,dark=0x262436,hair=h?0xc92a54:0xf5c252;
+ const faceGeo=geo('facePatch',()=>new THREE.SphereGeometry(.504,24,18,Math.PI*.24,Math.PI*.52,Math.PI*.30,Math.PI*.44));
+ // Upper torso & jacket emerging from hatch
+ ink(part(cm,Cyl(.22,.27,.44,14),dark,0,.22,0),1.05);
+ part(cm,Cyl(.22,.16,.11,12),TRIM,0,.43,.02).scale.set(1,1,.85);
+ part(cm,Box(.09,.22,.06),c,0,.28,.23);
+ part(cm,Box(.12,.06,.07),c,0,.38,.22);
+ for(const s of[-1,1]){ink(part(cm,Ball(.1),c,s*.25,.36,0),1.08);
+  ink(part(cm,Cyl(.07,.065,.34,10),dark,s*.27,.22,.16),1.06).rotation.set(-.9,0,s*-.25);
+  ink(part(cm,Ball(.085),skin,s*.24,.08,.34),1.08)}
+ // Head + anime face
+ const head=ink(part(cm,Ball(.5),skin,0,.88,.02),1.04);head.scale.set(1.03,.95,.97);
+ const fm=new THREE.Mesh(faceGeo,new THREE.MeshToonMaterial({map:faceTex(h?'tank_heavy':'tank_light'),color:0xffffff,gradientMap:toonGrad}));
+ fm.position.set(0,.88,.02);fm.scale.set(1.03,.95,.97);fm.castShadow=false;fm.receiveShadow=false;cm.add(fm);
+ // Hair + bangs + side locks
+ const cr=ink(part(cm,Ball(.53),hair,0,.98,-.06),1.03);cr.scale.set(1.05,.96,1.03);
+ for(const[bx,by,bz,rx,rz,sx,sy]of[[0,1.16,.45,.32,0,.22,.27],[-.18,1.14,.42,.28,.22,.18,.26],[.18,1.14,.42,.28,-.22,.18,.26]]){
+  const b=ink(part(cm,Cone(.14,.3,8),hair,bx,by,bz),1.05);b.rotation.set(Math.PI+rx,0,rz);b.scale.set(sx/.14,sy/.3,.75)}
+ for(const s of[-1,1]){const sl=ink(part(cm,Cone(.13,.54,10),hair,s*.47,.78,.18),1.05);sl.rotation.set(Math.PI-.08,0,s*-.12);sl.scale.set(.85,1,.7)}
+ if(h){
+  // Flowing crimson locks + officer peaked cap with gold badge
+  for(const[hx,hy,hz,rx,ry,sc2]of[[0,.62,-.36,.26,0,[2.4,1.2,.8]],[-.25,.64,-.30,.22,.22,[1.3,1.1,.75]],[.25,.64,-.30,.22,-.22,[1.3,1.1,.75]]]){
+   const l=ink(part(cm,Cone(.21,.76,12),hair,hx,hy,hz),1.04);l.rotation.set(Math.PI+rx,ry,0);l.scale.set(...sc2)}
+  ink(part(cm,Cyl(.56,.44,.22,18),dark,0,1.40,-.02),1.04);
+  part(cm,Cyl(.45,.45,.07,18),c,0,1.28,-.02);
+  const brim=part(cm,Cyl(.46,.46,.04,16),0x1a1824,0,1.25,.18);brim.scale.set(.95,1,.75);brim.rotation.x=.14;
+  part(cm,Ball(.075),0xf2c14e,0,1.42,.47);
+ }else{
+  // Sporty bob + tanker headset + goggles
+  ink(part(cm,Cone(.2,.58,10),hair,0,.72,-.36),1.04).rotation.set(Math.PI+.35,0,0);
+  for(const s of[-1,1]){part(cm,Cyl(.13,.13,.08,12),dark,s*.53,.88,.02).rotation.z=Math.PI/2;
+   part(cm,Cyl(.12,.12,.07,12),c,s*.18,1.22,.42).rotation.x=Math.PI/2;
+   glowPart(cm,Cyl(.09,.09,.08,12),0x7be0ff,s*.18,1.22,.425).rotation.x=Math.PI/2}
+ }
+ // Floating team halo
+ const halo=new THREE.Group();halo.position.set(0,1.76,-.04);halo.rotation.x=.2;cm.add(halo);g.userData.halo=halo;halo.userData.y=1.76;
+ glowPart(halo,Torus(.31,.024,8,26),c,0,0,0).rotation.x=Math.PI/2;
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;glowPart(halo,Cone(.04,i%2?.2:.34,4),c,Math.cos(a)*.37,0,Math.sin(a)*.37).rotation.set(0,-a,-Math.PI/2)}
+ cm.traverse(m=>{if(m.isMesh)m.receiveShadow=false});
+}
+
+function tank(g,kind,c){
+ const k=DEF[kind].r,h=kind=='heavytank',armor=h?0xcbd2db:c,trim=h?0x464a56:TRIM,trk=0x2a2c34;
+ const hull=new THREE.Group();g.add(hull);
+ const tur=new THREE.Group();g.add(tur);
+ const bar=new THREE.Group();g.add(bar);g.userData.barrel=bar;
+
+ if(h){
+  // Tiger-I style Heavy Tank (Reference 1)
+  ink(part(hull,Box(k*1.24,k*.38,k*1.86),armor,0,k*.44,0),1.02);
+  ink(part(hull,Box(k*1.58,k*.34,k*1.98),armor,0,k*.72,0),1.02);
+  const glacis=ink(part(hull,Box(k*1.24,k*.26,k*.36),armor,0,k*.64,k*.92),1.03);glacis.rotation.x=-.45;
+  part(hull,Box(k*.34,k*.06,k*.08),0x1d1f26,-k*.26,k*.78,k*1.0); // driver slit
+  for(const s of[-1,1]){
+   part(hull,Box(k*.12,k*.11,k*.14),trim,s*k*.52,k*.91,k*.86);
+   glowPart(hull,Ball(k*.045),0xfff0a0,s*k*.52,k*.91,k*.94); // headlights
+   // Tracks & interleaved road wheels
+   part(hull,Box(k*.24,k*.44,k*2.02),trk,s*k*.70,k*.30,0);
+   for(const sz of[-.94,.94])part(hull,Cyl(k*.21,k*.21,k*.25,14),0x3b3f4a,s*k*.70,k*.32,sz*k).rotation.z=Math.PI/2;
+   for(let i=0;i<5;i++){const wz=(-.68+i*.34)*k,wx=s*(k*.72+(i%2?.025:0));
+    ink(part(hull,Cyl(k*.22,k*.22,k*.12,16),0x9aa2b0,wx,k*.23,wz),1.05).rotation.z=Math.PI/2;
+    part(hull,Cyl(k*.15,k*.15,k*.14,12),trk,wx,k*.23,wz).rotation.z=Math.PI/2;
+    part(hull,Cyl(k*.06,k*.06,k*.15,10),0xd9dee6,wx,k*.23,wz).rotation.z=Math.PI/2}
+   // Rear exhausts
+   ink(part(hull,Cyl(k*.08,k*.08,k*.42,10),0x5a5e6b,s*k*.34,k*.72,-k*1.04),1.06);
+  }
+  // Wooden unditching log strapped to hull side
+  const log=ink(part(hull,Cyl(k*.10,k*.10,k*1.48,12),0x7d4c31,-k*.83,k*.67,-.06*k),1.05);log.rotation.x=Math.PI/2;
+  for(const sz of[-.45,.32])part(hull,Cyl(k*.112,k*.112,k*.08,12),trk,-k*.83,k*.67,sz*k).rotation.x=Math.PI/2;
+
+  // Tiger turret + rear stowage + spare track links + team insignia + cupola hatch
+  ink(part(tur,Cyl(k*.52,k*.56,k*.46,20),armor,0,k*1.12,-k*.04),1.03);
+  ink(part(tur,Box(k*.74,k*.34,k*.42),armor,0,k*1.12,-k*.56),1.03);
+  ink(part(tur,Box(k*.52,k*.26,k*.22),armor,0,k*1.13,k*.48),1.04); // gun mantlet
+  part(tur,Box(k*.16,k*.16,k*.06),c,k*.52,k*1.12,k*.1); // team crest
+  part(tur,Box(k*.06,k*.28,k*.42),trk,-k*.54,k*1.12,-k*.06); // spare track rack
+  part(tur,Cyl(k*.24,k*.26,k*.14,16),armor,-k*.14,k*1.38,-k*.12); // cupola
+  part(tur,Cyl(k*.19,k*.19,k*.08,14),0x1c1e26,-k*.14,k*1.42,-k*.12); // dark hatch opening
+  part(tur,Cyl(k*.19,k*.19,.08,14),armor,-k*.14,k*1.47,-k*.34).rotation.x=-1.2; // open hatch lid
+
+  // Recoiling barrel + boxy muzzle brake + hanging wooden patrol sign
+  bar.position.set(0,k*1.13,k*.58);bar.userData.z=bar.position.z;
+  ink(part(bar,Cyl(k*.07,k*.09,k*1.28,16),armor,0,0,k*.62),1.05).rotation.x=Math.PI/2;
+  ink(part(bar,Box(k*.20,k*.16,k*.22),trim,0,0,k*1.28),1.06); // muzzle brake
+  part(bar,Box(k*.30,k*.19,k*.03),0xc89552,0,-k*.22,k*.92); // wooden sign
+  for(const sx of[-.09,.09])part(bar,Box(k*.018,k*.16,k*.018),trk,sx*k,-k*.09,k*.92);
+  part(bar,Box(k*.21,k*.04,k*.04),0x4f3318,0,-k*.22,k*.92);
+
+  commander(g,kind,c,-k*.14,k*1.22,-k*.12,.72);
+ }else{
+  // Sleek Light Tank + Scout Commander
+  ink(part(hull,Box(k*1.28,k*.36,k*1.76),armor,0,k*.44,0),1.03);
+  ink(part(hull,Box(k*1.44,k*.24,k*1.86),armor,0,k*.68,0),1.03);
+  const glacis=ink(part(hull,Box(k*1.24,k*.22,k*.36),trim,0,k*.58,k*.86),1.03);glacis.rotation.x=-.48;
+  for(const s of[-1,1]){
+   glowPart(hull,Ball(k*.05),0xfff0a0,s*k*.46,k*.80,k*.88);
+   part(hull,Box(k*.24,k*.38,k*1.90),trk,s*k*.64,k*.28,0);
+   for(let i=0;i<4;i++){const wz=(-.58+i*.39)*k;
+    ink(part(hull,Cyl(k*.21,k*.21,k*.13,14),0x5a5f6e,s*k*.68,k*.22,wz),1.05).rotation.z=Math.PI/2;
+    part(hull,Cyl(k*.08,k*.08,k*.15,10),trim,s*k*.68,k*.22,wz).rotation.z=Math.PI/2}
+  }
+  // Radio antenna + pennant
+  part(hull,Cyl(.02,.03,k*1.1,6),trk,-k*.48,k*1.25,-k*.68);
+  part(hull,Box(k*.22,k*.12,.03),c,-k*.37,k*1.72,-k*.68);
+
+  // Compact beveled turret
+  ink(part(tur,Cyl(k*.42,k*.54,k*.40,10),armor,0,k*1.04,-k*.04),1.04);
+  ink(part(tur,Box(k*.44,k*.22,k*.20),trim,0,k*1.04,k*.44),1.04);
+  part(tur,Cyl(k*.21,k*.23,k*.10,14),trim,k*.08,k*1.26,-k*.08);
+  part(tur,Cyl(k*.17,k*.17,k*.07,12),0x1c1e26,k*.08,k*1.29,-k*.08);
+
+  // Recoiling barrel
+  bar.position.set(0,k*1.05,k*.52);bar.userData.z=bar.position.z;
+  ink(part(bar,Cyl(k*.065,k*.08,k*1.02,16),trim,0,0,k*.50),1.06).rotation.x=Math.PI/2;
+  part(bar,Cyl(k*.09,k*.09,k*.14,12),trk,0,0,k*1.02).rotation.x=Math.PI/2;
+
+  commander(g,kind,c,k*.08,k*1.15,-k*.08,.60);
+ }
+}
 // second faction: dark stone, square towers and tall pointed spires
 const DUSK=0x6f6a80,DUSKT=0xa49cb8,NIGHT=0x231c33,facs=[0,0,0,0];let netFacs=[];
 const fac=t=>facs[real(t)],stat=e=>e.kind=='rifle'&&fac(e.team)==1?{...DEF.rifle,dmg:CFG.gothRifleDmg,hits:1,rate:CFG.gothRifleRate,burst:0}:DEF[e.kind];
@@ -162,34 +281,25 @@ function merlons(g,x,y,z,w,d){for(let i=0;i<=4;i++)for(const a of[-1,1])part(g,B
 function gothic(g,kind,c){const s=DEF[kind].s;part(g,Box(s,.5,s),0x4a4658,0,.25,0);
  if(kind=='wall'){block(g,0,0,2,1.8,2);part(g,Box(2,.18,2),c,0,2.35,0);for(const x of[-.75,.75])for(const z of[-.75,.75])spire(g,x,2.4,z,.45,.7,NIGHT)}
  if(kind=='turret'){block(g,0,0,1.5,1.8,1.5);part(g,Box(1.8,.2,1.8),DUSKT,0,2.3,0);for(const x of[-.78,.78])for(const z of[-.78,.78])spire(g,x,2.4,z,.28,.55,NIGHT);const h=new THREE.Group();h.position.y=2.85;g.add(h);g.userData.head=h;part(h,Box(.9,.65,.9),c,0,0,0);spire(h,0,.3,0,.6,.6,NIGHT);part(h,Box(.24,.24,1.6),0x17141f,0,0,1)}
- // cathedral: long nave, twin front towers, rose window and a needle spire
  if(kind=='hq'){block(g,0,-.4,2.8,2.6,4.4);gable(g,0,3.1,-.4,3.2,2,4.6,c);for(const x of[-2,2])keep(g,x,1.9,1.3,3.4,2.4,c);spire(g,0,4.4,-1,.8,3.6,NIGHT);part(g,Cyl(.75,.75,.14,6),DUSKT,0,3.4,1.95).rotation.x=Math.PI/2;glowPart(g,Cyl(.55,.55,.16,6),0xff9ad0,0,3.4,1.97).rotation.x=Math.PI/2;part(g,Box(1,1.5,.14),NIGHT,0,1.25,1.82)}
- // fortress hall: low and wide, battlements, gatehouse and banners
  if(kind=='barracks'){block(g,0,-.4,5.2,1.5,3.4);merlons(g,0,2.2,-.4,5,3.2);block(g,0,1.7,2,2.4,1);merlons(g,0,3.1,1.7,1.8,.8);part(g,Box(1,1.5,.12),NIGHT,0,1.25,2.22);for(const x of[-.3,0,.3])part(g,Box(.07,1.5,.08),DUSKT,x,1.25,2.3);for(const x of[-1.8,1.8]){part(g,Box(.9,1.3,.08),c,x,1.5,1.34);part(g,Box(1.1,.1,.14),0xd9c27a,x,2.2,1.34)}}
- // foundry: saw-tooth roofs, two tall chimneys, glowing furnace
  if(kind=='factory'){block(g,0,0,5,1.8,4.2);for(const x of[-1.67,0,1.67])gable(g,x,2.3,0,1.65,1.6,4.3,c);for(const x of[-2.3,2.3]){block(g,x,-2,.8,5,.8,NIGHT);glowPart(g,Box(.5,.2,.5),0xff7a2a,x,5.6,-2)}glowPart(g,Box(1.6,1.1,.1),0xff9a3a,0,1.05,2.12);for(const x of[-.55,0,.55])part(g,Box(.1,1.1,.14),NIGHT,x,1.05,2.16)}
- // powder keep: six-sided drum, broad low roof, cannonballs
  if(kind=='armory'){ink(part(g,Cyl(1.6,1.8,2,6),DUSK,0,1.5,-.2),1.02);part(g,Cyl(1.9,1.9,.25,6),DUSKT,0,2.6,-.2);ink(part(g,Cyl(0,2.1,1.3,6),c,0,3.35,-.2),1.03);for(const x of[-.5,0,.5,-.25,.25])part(g,Ball(.27),0x17141f,x,Math.abs(x)==.25?1.15:.75,1.65)}
- // war forge: open arch under a giant cog
  if(kind=='vehiclearmory'){for(const x of[-2,2])block(g,x,0,1.4,2.2,3.6);block(g,0,-1.2,2.6,2.2,1.2);gable(g,0,2.7,0,5.6,1.5,2,c);const w=new THREE.Group();w.position.set(0,4.2,1.1);g.add(w);part(w,Cyl(.9,.9,.3,32),0x8a7440,0,0,0).rotation.x=Math.PI/2;part(w,Cyl(.35,.35,.36,6),NIGHT,0,0,0).rotation.x=Math.PI/2;for(let i=0;i<8;i++){const a=i*Math.PI/4;part(w,Box(.34,.34,.28),0x8a7440,Math.sin(a)*1,Math.cos(a)*1,0).rotation.z=-a}part(g,Box(1.2,.5,.7),0x17141f,0,.75,1.3);glowPart(g,Box(1.6,.8,.1),0xff9a3a,0,1.2,-.55)}
- // shadow tower: one very tall thin tower with flying buttresses
  if(kind=='specops'){block(g,0,0,1.7,4.2,1.7,0x3d3650);spire(g,0,4.7,0,2,2.6,c);for(const y of[2,3.4])lancet(g,0,y,.87);for(const[x,z]of[[-1,-1],[1,-1],[-1,1],[1,1]]){block(g,x*2.2,z*2.2,.6,1.6,.6);spire(g,x*2.2,2.1,z*2.2,.6,.9,NIGHT);const b=part(g,Box(.22,.22,2.3),DUSKT,x*1.45,2.5,z*1.45);b.rotation.order='YXZ';b.rotation.y=Math.atan2(x,z);b.rotation.x=.6}}
- // observatory: orb cradled by four curved claws
  if(kind=='tech'){ink(part(g,Cyl(1.6,2,1,6),DUSK,0,1,0),1.02);part(g,Cyl(1.7,1.7,.2,6),c,0,1.6,0);glowPart(g,Ball(1.15),0x8fe3ff,0,3.3,0);for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,sn=Math.sin(a),cs=Math.cos(a);for(const[r,y,t]of[[2,2.3,.2],[1.95,3.5,-.15],[1.45,4.5,-.7]]){const b=part(g,Box(.3,1.3,.3),NIGHT,sn*r,y,cs*r);b.rotation.order='YXZ';b.rotation.y=a;b.rotation.x=t}}}
- // row of three narrow townhouses
  if(kind=='dorm'){[-1.25,0,1.25].forEach((x,i)=>{const h=i==1?2.3:1.7;block(g,x,0,1.15,h,3,i==1?DUSKT:DUSK);gable(g,x,.5+h,0,1.3,1.3,3.2,c);for(const y of i==1?[1.2,2.2]:[1.3])lancet(g,x,y,1.52);part(g,Box(.25,.8,.25),NIGHT,x+.3,h+1.3,-.8)})}
- // soul obelisk: floating crystal between four leaning pylons
  if(kind=='reactor'){part(g,Cyl(1.8,1.9,.3,6),c,0,.65,0);for(const x of[-1.4,1.4])for(const z of[-1.4,1.4]){const p=part(g,Cyl(.08,.34,2.6,4),NIGHT,x*.9,1.8,z*.9);p.rotation.z=x*.18;p.rotation.x=-z*.18;ink(p,1.05)}glowPart(g,Cyl(0,.7,1.4,4),0xc77dff,0,3.4,0);glowPart(g,Cyl(.7,0,1.1,4),0xc77dff,0,2.15,0)}}
-function model(kind,team){const g=new THREE.Group(),c=COL[side(team)];if(DEF[kind].s)(fac(team)==1?gothic:building)(g,kind,c);else if(DEF[kind].tank)tank(g,kind,c);else chibi(g,kind,c);return g}
+function model(kind,team){const g=new THREE.Group(),c=COL[side(team)];if(DEF[kind].s)(fac(team)==1?gothic:building)(g,kind,c);else if(DEF[kind].tank)tank(g,kind,c);else chibi(g,kind,c,fac(team)==1);return g}
 const N=124,navs={};let nav,navVer=1;
 
-// Procedural anime chibi face textures (cached once per class)
+// Procedural anime chibi face textures (cached once per class / commander / gothic)
 const FACE_TEX={};
 function faceTex(kind){if(FACE_TEX[kind])return FACE_TEX[kind];
  const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
- x.fillStyle='#ffe0c8';x.fillRect(0,0,128,128);
- for(const cx of[27,101]){const g=x.createRadialGradient(cx,84,2,cx,84,18);g.addColorStop(0,'rgba(255,126,144,.62)');g.addColorStop(1,'rgba(255,126,144,0)');x.fillStyle=g;x.beginPath();x.ellipse(cx,84,18,10,0,0,Math.PI*2);x.fill()}
- const eyeCol={rifle:'#4a3659',shotgun:'#d96b27',sniper:'#7d5ce6',smg:'#229e88',rocket:'#d99b1c'}[kind];
+ x.fillStyle=kind=='rifle_goth'?'#dfb196':'#ffe0c8';x.fillRect(0,0,128,128);
+ for(const cx of[27,101]){const g=x.createRadialGradient(cx,84,2,cx,84,18);g.addColorStop(0,'rgba(255,112,136,.62)');g.addColorStop(1,'rgba(255,112,136,0)');x.fillStyle=g;x.beginPath();x.ellipse(cx,84,18,10,0,0,Math.PI*2);x.fill()}
+ const eyeCol={rifle:'#4a3659',rifle_goth:'#d62438',tank_heavy:'#a82b4c',tank_light:'#299cd4',shotgun:'#d96b27',sniper:'#7d5ce6',smg:'#229e88',rocket:'#d99b1c'}[kind];
  const lash='#261b2e';
  if(kind=='rifle'){
   x.strokeStyle=lash;x.lineCap='round';
@@ -199,58 +309,66 @@ function faceTex(kind){if(FACE_TEX[kind])return FACE_TEX[kind];
    x.lineWidth=2.5;x.strokeStyle='#352b3d';x.beginPath();x.moveTo(ex-10,46);x.quadraticCurveTo(ex,43,ex+10,46);x.stroke();x.strokeStyle=lash}
   x.lineWidth=2.5;x.strokeStyle='#b86a64';x.beginPath();x.arc(64,95,6,Math.PI*.18,Math.PI*.82);x.stroke();
  }else{
+  const half=kind=='rifle_goth'||kind=='tank_heavy'||kind=='sniper';
   for(const s of[-1,1]){const ex=64+s*27,ey=69;
-   x.fillStyle='#ffffff';x.beginPath();x.ellipse(ex,ey,13,14.5,0,0,Math.PI*2);x.fill();
-   const ig=x.createLinearGradient(ex,ey-12,ex,ey+13);ig.addColorStop(0,'#241b35');ig.addColorStop(.55,eyeCol);ig.addColorStop(1,'#ffdff0');
-   x.fillStyle=ig;x.beginPath();x.ellipse(ex,ey+1,10,12,0,0,Math.PI*2);x.fill();
-   x.fillStyle='#1f162b';x.beginPath();x.ellipse(ex,ey+1,5,6.5,0,0,Math.PI*2);x.fill();
-   x.fillStyle='#ffffff';x.beginPath();x.arc(ex-4,ey-5,4.2,0,Math.PI*2);x.fill();
-   x.beginPath();x.arc(ex+4,ey+5,2.1,0,Math.PI*2);x.fill();
-   x.strokeStyle=lash;x.lineCap='round';x.lineWidth=kind=='sniper'?6.5:5.5;
-   x.beginPath();x.arc(ex,ey+2,14,Math.PI*1.12,Math.PI*1.88);x.stroke();
-   x.lineWidth=2.5;x.beginPath();x.moveTo(ex+s*12,ey-6);x.lineTo(ex+s*17,ey-10);x.stroke();
-   x.lineWidth=2.6;x.strokeStyle=eyeCol;x.beginPath();
-   if(kind=='sniper'||kind=='rocket'){x.moveTo(ex-11,45+(s<0?-2:2));x.lineTo(ex+11,45+(s<0?2:-2))}
+   x.fillStyle='#ffffff';x.beginPath();x.ellipse(ex,ey,13,half?11:14.5,0,0,Math.PI*2);x.fill();
+   const ig=x.createLinearGradient(ex,ey-12,ex,ey+13);ig.addColorStop(0,'#241b35');ig.addColorStop(.55,eyeCol);ig.addColorStop(1,kind=='rifle_goth'?'#ff8ea0':'#ffdff0');
+   x.fillStyle=ig;x.beginPath();x.ellipse(ex,ey+1,10,half?9.5:12,0,0,Math.PI*2);x.fill();
+   x.fillStyle='#1f162b';x.beginPath();x.ellipse(ex,ey+1,5,half?5:6.5,0,0,Math.PI*2);x.fill();
+   x.fillStyle='#ffffff';x.beginPath();x.arc(ex-4,ey-4,3.8,0,Math.PI*2);x.fill();
+   x.beginPath();x.arc(ex+4,ey+4,2,0,Math.PI*2);x.fill();
+   x.strokeStyle=lash;x.lineCap='round';x.lineWidth=half?6.8:5.5;
+   x.beginPath();x.arc(ex,ey+(half?4:2),14,Math.PI*1.12,Math.PI*1.88);x.stroke();
+   x.lineWidth=2.5;x.beginPath();x.moveTo(ex+s*12,ey-4);x.lineTo(ex+s*17,ey-8);x.stroke();
+   x.lineWidth=2.6;x.strokeStyle=kind=='rifle_goth'?'#c7cbd8':eyeCol;x.beginPath();
+   if(kind=='sniper'||kind=='rocket'||kind=='rifle_goth'){x.moveTo(ex-11,45+(s<0?-2:2));x.lineTo(ex+11,45+(s<0?2:-2))}
    else{x.moveTo(ex-10,45);x.quadraticCurveTo(ex,41,ex+10,45)}x.stroke()}
   x.lineWidth=2.5;x.strokeStyle='#b86a64';x.lineCap='round';x.beginPath();
   if(kind=='shotgun'){x.fillStyle='#e57a7e';x.arc(64,95,5.5,0,Math.PI);x.fill();x.stroke()}
+  else if(kind=='rifle_goth'){x.moveTo(59,95);x.quadraticCurveTo(65,97,70,92);x.stroke()}
   else{x.arc(64,95,5,Math.PI*.2,Math.PI*.8);x.stroke()}
  }
  const t=new THREE.CanvasTexture(cv);return FACE_TEX[kind]=t}
 
-function chibi(g,kind,c){
- const skin=0xffe0c8,dark=0x262536,sock=0x3e3b56,shoe=0x1b1824;
- const hair={rifle:0x2f2d3e,shotgun:0xf0935b,sniper:0xb79cff,smg:0x52cca8,rocket:0xffd34e}[kind];
+function chibi(g,kind,c,goth=false){
+ const gr=goth&&kind=='rifle';
+ const skin=gr?0xdfb196:0xffe0c8,dark=gr?0x22202c:0x262536,sock=gr?0x23212c:0x3e3b56,shoe=0x1b1824,top=gr?0xf4f1f8:dark;
+ const hair=gr?0xe4e6f2:{rifle:0x2f2d3e,shotgun:0xf0935b,sniper:0xb79cff,smg:0x52cca8,rocket:0xffd34e}[kind];
  const faceGeo=geo('facePatch',()=>new THREE.SphereGeometry(.504,24,18,Math.PI*.24,Math.PI*.52,Math.PI*.30,Math.PI*.44));
 
- // Legs (pivot at hip y = 0.5): clearly visible thigh, sock cuff, slate-indigo socks & dark shoes
+ // Legs (pivot at hip y = 0.5)
  g.userData.legs=[-.16,.16].map(x=>{const l=new THREE.Group();l.position.set(x,.5,0);g.add(l);
   ink(part(l,Cyl(.095,.082,.26,12),skin,0,-.11,0),1.08);
   ink(part(l,Cyl(.088,.075,.16,12),sock,0,-.31,0),1.08);
-  part(l,Cyl(.094,.094,.03,12),TRIM,0,-.23,0);
-  ink(part(l,Box(.16,.11,.24),shoe,0,-.43,.04),1.08);return l});
+  part(l,Cyl(.094,.094,.03,12),gr?0x464256:TRIM,0,-.23,0);
+  ink(part(l,Box(.16,.11,.24),shoe,0,-.43,.04),1.08);
+  if(gr)part(l,Box(.08,.04,.04),0xe2be5a,0,-.40,.16);
+  return l});
 
- // Upper body pivot (leans forward dynamically while running)
+ // Upper body pivot
  const body=new THREE.Group();body.position.set(0,.5,0);g.add(body);g.userData.body=body;
 
- // Shorter, higher-sitting pleated skirt so thighs & socks read clearly from RTS view
+ // Pleated skirt
  ink(part(body,Cyl(.21,.35,.19,18),dark,0,.22,0),1.04);
  part(body,Cyl(.325,.365,.04,18),c,0,.145,0);
- for(let i=0;i<10;i++){const a=i*Math.PI/5;const pl=part(body,Box(.026,.18,.04),0x1c1b28,Math.sin(a)*.28,.22,Math.cos(a)*.28);pl.rotation.y=a;pl.rotation.x=-.3}
+ for(let i=0;i<10;i++){const a=i*Math.PI/5;const pl=part(body,Box(.026,.18,.04),0x181722,Math.sin(a)*.28,.22,Math.cos(a)*.28);pl.rotation.y=a;pl.rotation.x=-.3}
+ if(gr)for(const sx of[-.06,.06])part(body,Ball(.028),0xe6c35c,sx,.30,.24); // gold waist buttons
 
- // Blazer / tactical jacket + collar + team tie/ribbon
- ink(part(body,Cyl(.21,.26,.38,16),dark,0,.44,0),1.05);
- part(body,Cyl(.22,.17,.11,14),TRIM,0,.60,.02).scale.set(1,1,.85);
- part(body,Box(.085,.22,.06),c,0,.47,.23);
- part(body,Box(.125,.065,.07),c,0,.56,.22);
- for(const x of[-.24,.24])ink(part(body,Ball(.1),c,x,.55,0),1.08);
+ // Blouse / jacket + collar + team tie
+ ink(part(body,Cyl(.21,.26,.38,16),top,0,.44,0),1.05);
+ if(gr){part(body,Box(.26,.22,.28),c,0,.42,.04);part(body,Cyl(.22,.17,.10,14),top,0,.60,.02).scale.set(1,1,.85)}
+ else{part(body,Cyl(.22,.17,.11,14),TRIM,0,.60,.02).scale.set(1,1,.85);part(body,Box(.085,.22,.06),c,0,.47,.23);part(body,Box(.125,.065,.07),c,0,.56,.22)}
+ for(const x of[-.24,.24])ink(part(body,Ball(.1),gr?top:c,x,.55,0),1.08);
 
  // Head + procedural anime face
  const head=ink(part(body,Ball(.5),skin,0,1.07,.02),1.04);head.scale.set(1.03,.95,.97);
- const fm=new THREE.Mesh(faceGeo,new THREE.MeshToonMaterial({map:faceTex(kind),color:0xffffff,gradientMap:toonGrad}));
+ const fm=new THREE.Mesh(faceGeo,new THREE.MeshToonMaterial({map:faceTex(gr?'rifle_goth':kind),color:0xffffff,gradientMap:toonGrad}));
  fm.position.set(0,1.07,.02);fm.scale.set(1.03,.95,.97);fm.castShadow=false;fm.receiveShadow=false;body.add(fm);
 
- // Hair base crown + sculpted bangs + cheek side locks + ahoge
+ // Pointy ears on Gothic riflewoman (Reference 2)
+ if(gr)for(const s of[-1,1]){const ear=ink(part(body,Cone(.065,.24,6),skin,s*.53,1.03,0),1.06);ear.rotation.z=-s*1.25}
+
+ // Hair crown + bangs + cheek locks
  const crown=ink(part(body,Ball(.53),hair,0,1.17,-.06),1.03);crown.scale.set(1.05,.96,1.03);
  for(const[bx,by,bz,rx,rz,sx,sy]of[
   [0,1.36,.45,.32,0,.22,.28],
@@ -260,11 +378,20 @@ function chibi(g,kind,c){
   [.34,1.27,.33,.20,-.42,.15,.26]
  ]){const b=ink(part(body,Cone(.14,.32,8),hair,bx,by,bz),1.05);b.rotation.set(Math.PI+rx,0,rz);b.scale.set(sx/.14,sy/.32,.75)}
  for(const s of[-1,1]){const sl=ink(part(body,Cone(.13,.56,10),hair,s*.47,.96,.18),1.05);sl.rotation.set(Math.PI-.08,0,s*-.12);sl.scale.set(.85,1,.7)}
- const ah=ink(part(body,Cone(.06,.24,6),hair,.02,1.69,-.02),1.06);ah.rotation.set(-.35,0,-.45);
+ if(!gr){const ah=ink(part(body,Cone(.06,.24,6),hair,.02,1.69,-.02),1.06);ah.rotation.set(-.35,0,-.45)}
 
  // Class-specific back hairstyles & headwear
  const hb=new THREE.Group();hb.position.set(0,1.20,-.22);body.add(hb);g.userData.hairBack=hb;
- if(kind=='rifle'){
+ if(gr){
+  // Reference 2: sleek long silver twin-tails with pale blush tips + 4 black wing-feather spikes
+  for(const s of[-1,1]){
+   const t=ink(part(hb,Cone(.17,.96,12),hair,s*.53,-.32,-.06),1.04);t.rotation.set(Math.PI+.14,0,s*.16);
+   part(hb,Cone(.11,.32,10),0xead0e3,s*.61,-.70,-.14).rotation.set(Math.PI+.14,0,s*.16);
+   part(hb,Ball(.09),0x22202a,s*.44,.14,-.04);
+  }
+  for(const[ax,ay,az,rz]of[[-.44,1.68,-.04,.82],[-.18,1.80,-.04,.28],[.18,1.80,-.04,-.28],[.44,1.68,-.04,-.82]]){
+   const sp=ink(part(body,Cone(.065,.36,6),0x22202a,ax,ay,az),1.05);sp.rotation.z=rz;sp.scale.set(1,1,.45)}
+ }else if(kind=='rifle'){
   for(const[hx,hy,hz,rx,ry,sc]of[[0,-.38,-.16,.24,0,[2.6,1.35,.85]],[-.26,-.36,-.12,.22,.22,[1.45,1.25,.75]],[.26,-.36,-.12,.22,-.22,[1.45,1.25,.75]]]){
    const l=ink(part(hb,Cone(.22,.82,12),hair,hx,hy,hz),1.04);l.rotation.set(Math.PI+rx,ry,0);l.scale.set(...sc)}
   part(body,Box(.12,.04,.04),c,-.35,1.28,.41).rotation.z=.28;
@@ -282,19 +409,29 @@ function chibi(g,kind,c){
   part(body,Box(.12,.04,.06),dark,0,1.40,.45);
  }
 
- // Floating geometric halo (unlit team-colored glow)
- const halo=new THREE.Group();halo.position.set(0,1.94,-.04);halo.rotation.x=.22;body.add(halo);g.userData.halo=halo;halo.userData.y=1.94;
+ // Floating geometric halo
+ const hy=gr?2.04:1.94,halo=new THREE.Group();halo.position.set(0,hy,-.04);halo.rotation.x=.22;body.add(halo);g.userData.halo=halo;halo.userData.y=hy;
  glowPart(halo,Torus(.32,.024,8,28),c,0,0,0).rotation.x=Math.PI/2;
- if(kind=='rifle'){for(let i=0;i<4;i++){const a=i*Math.PI/2;glowPart(halo,Cone(.038,i%2?.22:.38,4),c,Math.cos(a)*.38,0,Math.sin(a)*.38).rotation.set(0,-a,-Math.PI/2)}}
+ if(gr){glowPart(halo,Box(.12,.025,.56),c,0,0,0);for(const s of[-1,1])glowPart(halo,Cone(.04,.22,4),c,s*.38,0,0).rotation.set(0,s*Math.PI/2,-Math.PI/2)}
+ else if(kind=='rifle'){for(let i=0;i<4;i++){const a=i*Math.PI/2;glowPart(halo,Cone(.038,i%2?.22:.38,4),c,Math.cos(a)*.38,0,Math.sin(a)*.38).rotation.set(0,-a,-Math.PI/2)}}
  else if(kind=='shotgun'){for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;glowPart(halo,Cone(.05,.24,4),c,Math.cos(a)*.34,0,Math.sin(a)*.34).rotation.set(0,-a,-Math.PI/2)}}
  else if(kind=='sniper'){glowPart(halo,Torus(.18,.018,6,20),c,0,0,0).rotation.x=Math.PI/2;for(let i=0;i<4;i++){const a=i*Math.PI/2;glowPart(halo,Box(.16,.02,.02),c,Math.cos(a)*.3,0,Math.sin(a)*.3).rotation.y=-a}}
  else if(kind=='smg'){glowPart(halo,Torus(.24,.02,6,24),c,0,.04,0).rotation.set(Math.PI/2,.2,0);for(const s of[-1,1])glowPart(halo,Box(.04,.02,.28),c,s*.38,0,0)}
  else{glowPart(halo,Torus(.24,.022,6,6),c,0,0,0).rotation.x=Math.PI/2;for(let i=0;i<3;i++){const a=i*Math.PI*2/3;glowPart(halo,Box(.12,.03,.05),c,Math.cos(a)*.35,0,Math.sin(a)*.35).rotation.y=-a}}
 
- // Detailed class-specific firearm (all rotated properly along +Z now that ink() returns m)
+ // Detailed class-specific firearm
  const r=kind=='rocket',gun=new THREE.Group();g.add(gun);g.userData.gun=gun;g.userData.aim=[r?.5:.34,r?1.15:.85];gun.rotation.order='YXZ';
  const gunMetal=0x2c2e38,steel=0x4f5566;
- if(kind=='rifle'){
+ if(gr){
+  // Gothic bolt-action carbine rifle (Reference 2: crimson/mahogany wood body + long dark barrel)
+  ink(part(gun,Box(.095,.12,.68),0x7c262c,0,0,.08),1.07);
+  ink(part(gun,Box(.08,.10,.30),0x7c262c,0,-.02,-.28),1.07);
+  part(gun,Box(.10,.06,.24),c,0,.02,.06); // team-colored receiver band
+  part(gun,Box(.05,.04,.16),gunMetal,0,.08,.10); // bolt/sight rail
+  part(gun,Ball(.028),steel,.07,.04,.08); // bolt knob
+  ink(part(gun,Cyl(.03,.032,.56,10),gunMetal,0,.02,.64),1.08).rotation.x=Math.PI/2;
+  part(gun,Box(.025,.05,.04),gunMetal,0,.06,.86); // front sight
+ }else if(kind=='rifle'){
   ink(part(gun,Box(.1,.13,.56),c,0,0,.08),1.07);
   ink(part(gun,Box(.08,.07,.24),dark,0,-.01,-.28),1.07);
   part(gun,Box(.07,.16,.08),dark,0,-.11,-.04).rotation.x=.25;
@@ -330,7 +467,7 @@ function chibi(g,kind,c){
  }
 
  const armLen=kind=='rocket'?.42:kind=='smg'?.28:.36;
- g.userData.arms=[[.26,0],[-.26,armLen]].map(([x,z])=>({z,from:new THREE.Vector3(x,1.03,0),arm:part(g,Cyl(.075,.075,1,10),dark,0,0,0),hand:ink(part(g,Ball(.095),skin,0,0,0),1.08)}));
+ g.userData.arms=[[.26,0],[-.26,armLen]].map(([x,z])=>({z,from:new THREE.Vector3(x,1.03,0),arm:part(g,Cyl(.075,.075,1,10),top,0,0,0),hand:ink(part(g,Ball(.095),gr?dark:skin,0,0,0),1.08)}));
  g.traverse(m=>{if(m.isMesh)m.receiveShadow=false});
  g.scale.set(1.12,1.12,1.12)}
 function hpBar(m,e,w,y){const g=e.hpg=new THREE.Group();g.position.y=y;m.add(g);const mk=(c,t)=>{const x=new THREE.Mesh(Box(w,t,t),new THREE.MeshBasicMaterial({color:c}));g.add(x);return x};mk(0xe0303a,.16);e.barW=w;return mk(0x5cf04a,.19)}
@@ -436,10 +573,10 @@ function drawOrders(){const pts=[[],[],[]];
  dots.forEach((d,i)=>{d.geometry.dispose();d.geometry=new THREE.BufferGeometry().setFromPoints(pts[i])})}
 const shots=[];
 const pelletGeo=new THREE.SphereGeometry(.13,6,4),rocketGeo=new THREE.SphereGeometry(.32,8,6),flashGeo=new THREE.SphereGeometry(.22,6,5);
-function shot(a,b){if(!seen(a)&&!seen(b))return;const from=a.pos.clone().setY(a.kind=='hq'?4.5:DEF[a.kind].tank?DEF[a.kind].r*1.22:1.12),to=b.pos.clone().setY(1.2),k=a.kind;
+function shot(a,b){if(!seen(a)&&!seen(b))return;const from=a.pos.clone().setY(a.kind=='hq'?4.5:DEF[a.kind].tank?DEF[a.kind].r*1.14:1.12),to=b.pos.clone().setY(1.2),k=a.kind;
  const fl=new THREE.Mesh(flashGeo,new THREE.MeshBasicMaterial({color:0xfff6a8,transparent:true,opacity:.9}));
  if((k=='smg'||k=='rifle')&&a.volley){const side=(a.volley.n-(DEF[k].hits+1)/2)*(k=='smg'?.55:.28),dx=to.x-from.x,dz=to.z-from.z,l=Math.hypot(dx,dz)||1;to.x+=dz/l*side;to.z-=dx/l*side}
- const dir=to.clone().sub(from).normalize();fl.position.copy(from).addScaledVector(dir,.65);scene.add(fl);shots.push({l:fl,t:.06});
+ const dir=to.clone().sub(from).normalize();fl.position.copy(from).addScaledVector(dir,DEF[a.kind].tank?DEF[a.kind].r*1.4:.65);scene.add(fl);shots.push({l:fl,t:.06});
  if(k=='shotgun'||DEF[k].splash){const n=k=='shotgun'?6:1,life=k=='shotgun'?.18:.25,sp=k=='shotgun'?2:0;
   for(let i=0;i<n;i++){const l=new THREE.Mesh(k=='shotgun'?pelletGeo:rocketGeo,new THREE.MeshBasicMaterial({color:k=='shotgun'?0xffd23f:0xff6a2a}));l.position.copy(from);
    const v=new THREE.Vector3((to.x-from.x+(Math.random()-.5)*sp)/life,(to.y-from.y+(Math.random()-.5)*sp*.4)/life,(to.z-from.z+(Math.random()-.5)*sp)/life);scene.add(l);shots.push({l,t:life,v,boom:DEF[k].splash&&{p:to,r:DEF[k].splash}})}return}
@@ -628,7 +765,7 @@ const blank=()=>({money:50,energy:0,hqLvl:0,atk:0,arm:0,vatk:0,varm:0,barm:0,sie
 const UPK={attack:'atk',armor:'arm',vattack:'vatk',varmor:'varm',barmor:'barm',siege:'siege',hq:'hqLvl'};
 const up=(t,k)=>t?P[t][k]:{atk,arm,vatk,varm,barm,siege}[k];
 const byId=id=>ents.find(e=>e.id===id);
-const SUBS={basic:['Basic',['dorm','reactor','armory','vehiclearmory','tech'],'QWASD'],mil:['Military',['barracks','factory','specops'],'QWE'],def:['Defense',['turret','wall'],'QW']};
+const SUBS={prod:['Basic',['dorm','reactor','armory','vehiclearmory','tech'],'QWASD'],mil:['Military',['barracks','factory','specops'],'QWE'],def:['Defense',['turret','wall'],'QW']};
 const queued=n=>ents.some(a=>!a.team&&(a.research?.k==n||a.rq?.some(j=>j.k==n)));
 const lab=kind=>ents.filter(e=>!e.team&&e.kind==kind&&e.prog>=1).sort((x,y)=>(x.research?1+(x.rq?.length||0):0)-(y.research?1+(y.rq?.length||0):0))[0];
 const study=(b,job)=>{b.research?(b.rq||(b.rq=[])).push(job):b.research=job;sig=null};
@@ -639,6 +776,7 @@ const room4=u=>used(0)+DEF[u].pop<=cap(0)||(warn('Population cap reached. Build 
 const UP=new THREE.Vector3(0,1,0),corpses=[];let paused=false;
 function die(e){if(!isUnit(e)&&mode=='guest'&&e.prog<1)return scene.remove(e.m);if(e.pbar)e.pbar.visible=false;e.fall=0;if(e.hpg)e.hpg.visible=false;if(e.ring)e.ring.visible=false;e.m.rotation.order='YXZ';corpses.push(e)}
 function animate(dt){for(const e of ents){const bar=e.m.userData.barrel;if(bar){e.kick=Math.max(0,e.kick-dt*3);bar.position.z=bar.userData.z-e.kick*e.kick*(e.kind=='heavytank'?1.35:.75)}
+  const hl=e.m.userData.halo;if(hl){hl.position.y=hl.userData.y+Math.sin(time*3.2+e.id)*.04;hl.rotation.z=Math.sin(time*1.7+e.id)*.08}
   const gun=e.m.userData.gun;if(!gun)continue;e.aimT-=dt;e.kick=Math.max(0,e.kick-dt*9);const b=e.volley;
   if(b&&dt&&(b.t-=dt)<=0){if(b.v.hp>0){shot(e,b.v);e.kick=1;if(b.real)damage(e,b.v,1/DEF[e.kind].hits,true)}b.t=.12;if(--b.n<=0)e.volley=null}
   if(dt){const d=Math.hypot(e.pos.x-(e.lx??e.pos.x),e.pos.z-(e.lz??e.pos.z));e.lx=e.pos.x;e.lz=e.pos.z;e.walk=(e.walk||0)+((d>dt?1:0)-(e.walk||0))*Math.min(1,dt*10);e.phase=(e.phase||0)+d*4.5;
@@ -647,7 +785,6 @@ function animate(dt){for(const e of ents){const bar=e.m.userData.barrel;if(bar){
   const p=e.pose,q=1-p,lean=.2*e.walk*q;
   const body=e.m.userData.body;if(body){body.rotation.x=lean;body.rotation.z=Math.sin(e.phase||0)*.045*e.walk*q}
   const hb=e.m.userData.hairBack;if(hb)hb.rotation.x=.14+.28*e.walk+Math.sin((e.phase||0)*2)*.06*e.walk;
-  const hl=e.m.userData.halo;if(hl){hl.position.y=hl.userData.y+Math.sin(time*3.2+e.id)*.04;hl.rotation.z=Math.sin(time*1.7+e.id)*.08}
   const[x,y]=e.m.userData.aim;gun.position.set(x*p+.24*q,y-.08*q,.22*p+.46*q-.26*e.kick+Math.sin(lean)*.4);gun.rotation.y=-1.35*q;gun.rotation.x=.42*q-.18*e.kick;
   const yaw=gun.rotation.y,pt=gun.rotation.x,sz=Math.sin(lean)*.52,sy=1.03-(1-Math.cos(lean))*.52;
   for(const a of e.m.userData.arms){const hx=gun.position.x+Math.sin(yaw)*Math.cos(pt)*a.z,hy=gun.position.y-Math.sin(pt)*a.z-.03,hz=gun.position.z+Math.cos(yaw)*Math.cos(pt)*a.z,
