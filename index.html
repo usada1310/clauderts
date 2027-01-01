@@ -88,7 +88,9 @@ canvas#view{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 #alert{position:absolute;left:10px;display:none;z-index:6;font-weight:bold;pointer-events:none;background:#e11d48;color:#fff;border:2px solid #fff;border-radius:10px;padding:8px 14px;box-shadow:var(--shadow)}#alert.on{animation:flash 2.2s forwards}
 @keyframes flash{0%,24%,48%{background:#e11d48;opacity:1}12%,36%{background:#f59e0b}80%{opacity:1}100%{opacity:0}}
 .float{position:absolute;transform:translate(-50%,-100%);pointer-events:none;font-weight:bold;font-size:18px;color:#7dffea;text-shadow:0 0 3px #000,0 2px 4px #000;white-space:nowrap;z-index:4}
-#end{top:40%;left:50%;transform:translate(-50%,-50%);text-align:center;display:none;font-size:20px;padding:20px 26px}
+#end{top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;display:none;font-size:20px;padding:16px 20px;width:max-content;max-width:94vw;max-height:88vh;overflow:auto;box-sizing:border-box;z-index:20}
+#stats{font-size:14px}#stats small{display:block;opacity:.7}#stats table{margin:0 auto 6px;border-collapse:collapse}#stats th,#stats td{padding:2px 10px;text-align:right}#stats th:first-child{text-align:left}
+#stats .orders{display:flex;gap:18px;justify-content:center;max-height:32vh;overflow:auto;margin:6px 0 10px;text-align:left}#stats ol{list-style:none;margin:4px 0;padding:0;white-space:nowrap}#stats li span{display:inline-block;width:38px;opacity:.7}
 @media (max-width:800px){#cmd{width:236px;height:146px;padding:6px}#selbox{left:252px;right:148px;height:146px;padding:7px 9px}#map{width:132px;height:132px}.gbtn .gn{display:none}.gbtn svg{width:19px;height:19px}}
 </style></head><body>
 <div id="game"><canvas id="view"></canvas><div id="box"></div><div id="cur"></div>
@@ -106,7 +108,7 @@ canvas#view{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 <p id="mpmsg">Connecting to multiplayer…</p><div id="s-join" style="display:none"><div id="join" style="display:none"><input id="code" placeholder="Game code" maxlength="5"><button id="joinbtn">Connect</button></div><div id="games"></div><button id="back4">Back</button></div><div id="lobby" style="display:none"><p id="lplayers" style="white-space:pre-line;text-align:left"></p><div id="colors"></div><label>Faction <select id="faction"><option value="0">Academy</option><option value="1">Gothic</option></select></label><button id="ready">Ready</button><div id="hostmap"><textarea id="lmap" placeholder="Paste a map code (empty = standard map)" style="width:95%;height:44px"></textarea><button id="lmapuse">Use this map</button></div><button id="begin">Start match</button><button id="leave">Leave lobby</button></div></div>
 <div class="p" id="pause"><b id="ptitle"></b><button id="resume">Resume</button><button id="quit"></button></div>
 <div id="count"></div><div id="alert"></div><div class="p" id="editor"><b>Map editor</b><div id="tools"></div><label><input type="checkbox" id="mirror" checked> Mirror both sides</label><br><button id="msave">Save</button><button id="mplay">Play</button><button id="mclear">Reset</button><br><textarea id="mcode" placeholder="Map code"></textarea><button id="mcopy">Show code</button><button id="mload">Load code</button></div>
-<div class="p" id="end"><div id="endt"></div><button onclick="location.reload()">Play again</button></div></div>
+<div class="p" id="end"><div id="endt"></div><div id="stats"></div><button onclick="location.reload()">Play again</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -440,7 +442,13 @@ function chibi(g,kind,c,goth=false){
  g.traverse(m=>{if(m.isMesh)m.receiveShadow=false});
  g.scale.set(1.12,1.12,1.12)}
 function hpBar(m,e,w,y){const g=e.hpg=new THREE.Group();g.position.y=y;m.add(g);const mk=(c,t)=>{const x=new THREE.Mesh(Box(w,t,t),new THREE.MeshBasicMaterial({color:c}));g.add(x);return x};mk(0xe0303a,.16);e.barW=w;return mk(0x5cf04a,.19)}
-function add(kind,team,x,z,built=true){const d=stat({kind,team}),m=model(kind,team);m.position.set(x,0,z);scene.add(m);
+// match stats, indexed by real player slot. Only the host (or a solo game) records them.
+const blankStats=()=>({cry:0,en:0,made:0,lost:0,kill:0,log:[]}),S=[0,1,2,3].map(blankStats);let endT=null,statT=0,hqsLeft=0,endShown=0;
+const recording=()=>mode&&mode!='guest'&&mode!='edit'&&endT===null;
+function logBuild(team,name){const t=flip?sw(team,flip):team;if(!recording()||time>180||S[t].log.length>=80)return;
+ S[t].log.push([Math.floor(time),ents.reduce((n,e)=>n+(e.team==team&&isUnit(e)?DEF[e.kind].pop:0),0),name])}
+const UPN={siege:'Siege rounds',attack:'Infantry attack',armor:'Infantry armour',vattack:'Vehicle attack',varmor:'Vehicle armour',barmor:'Building armour',hq:'HQ upgrade'};
+function add(kind,team,x,z,built=true){if(!DEF[kind].speed&&kind!='hq')logBuild(team,NAMES[kind]);const d=stat({kind,team}),m=model(kind,team);m.position.set(x,0,z);scene.add(m);
  const e={kind,team,m,pos:m.position,r:d.r,max:d.hp,hp:built?d.hp:d.hp*.1,a:0,prog:built?1:0,order:null,cd:0,aim:0,aimT:0,pose:0,kick:0,carry:0,queue:[],t:0};
  {const ring=new THREE.Mesh(new THREE.RingGeometry(d.r+.2,d.r+.45,24),new THREE.MeshBasicMaterial({color:0xffd166}));ring.rotation.x=-Math.PI/2;ring.position.y=d.s?.55:.24;ring.visible=false;m.add(ring);e.ring=ring;
   e.bar=hpBar(m,e,d.r*2,kind=='hq'?8:kind=='wall'?3.2:d.speed?(d.tank?d.r*1.9:2.8):d.s==6?6.6:5.4);
@@ -498,8 +506,9 @@ function moveTo(e,x,z,stop,dt,skip){if(Math.hypot(x-e.pos.x,z-e.pos.z)<=stop)ret
  const dx=tx-e.pos.x,dz=tz-e.pos.z,l=Math.hypot(dx,dz)||.01,k=Math.min(stat(e).speed*dt,l);e.pos.x+=dx/l*k;e.pos.z+=dz/l*k;e.m.rotation.y=Math.atan2(dx,dz);e.moved=true;return false}
 function update(e,dt){if(e.hp<=0)return;const d=e.kind=='heavytank'&&up(e.team,'siege')?{...DEF[e.kind],range:DEF[e.kind].range+1}:stat(e);e.wait=e.moved&&Math.hypot(e.pos.x-e.px,e.pos.z-e.pz)<stat(e).speed*dt*.5?(e.wait||0)+dt:Math.max(0,(e.wait||0)-dt*2);e.px=e.pos.x;e.pz=e.pos.z;e.still=e.moved?0:(e.still||0)+dt;e.cd-=dt;e.rest-=dt;e.moved=false;if(!e.engaged)e.aim=0;e.engaged=false;
  if(e.prog<1){e.prog=Math.min(1,e.prog+dt/d.build);e.hp=Math.min(e.max,e.hp+e.max*.9*dt/d.build);if(e.prog>=1){sig=null;if(!e.team)say(NAMES[e.kind]+' ready.')}return}
- if(e.queue.length&&(e.t+=dt)>=DEF[e.queue[0]].time){const k=e.queue.shift(),u=add(k,e.team,...spawnSpot(e,DEF[k].r,e.rally));e.t=0;if(e.rally)u.order={t:'move',...e.rally}}
- const q=e.research;if(q&&(q.t+=dt)>=q.dur){e.team?P[e.team][UPK[q.k]]++:({siege:()=>siege++,attack:()=>atk++,armor:()=>arm++,vattack:()=>vatk++,varmor:()=>varm++,barmor:()=>barm++,hq:()=>hqLvl++})[q.k]();e.research=e.rq?.shift()||null;sig=null;!e.team&&say('Upgrade done.')}
+ if(e.queue.length&&!e.t)logBuild(e.team,NAMES[e.queue[0]]);
+ if(e.queue.length&&(e.t+=dt)>=DEF[e.queue[0]].time){if(recording())S[e.team].made++;const k=e.queue.shift(),u=add(k,e.team,...spawnSpot(e,DEF[k].r,e.rally));e.t=0;if(e.rally)u.order={t:'move',...e.rally}}
+ const q=e.research;if(q&&!q.t)logBuild(e.team,UPN[q.k]);if(q&&(q.t+=dt)>=q.dur){e.team?P[e.team][UPK[q.k]]++:({siege:()=>siege++,attack:()=>atk++,armor:()=>arm++,vattack:()=>vatk++,varmor:()=>varm++,barmor:()=>barm++,hq:()=>hqLvl++})[q.k]();e.research=e.rq?.shift()||null;sig=null;!e.team&&say('Upgrade done.')}
  const foe=x=>isFoe(x.team,e.team)&&x.kind!='wall'&&(e.team||seen(x));
  if(!isUnit(e)&&d.dmg){const reach=x=>dist(e,x)<=d.range+x.r+e.r,near=x=>foe(x)&&reach(x);let m=e.mark;
   if(m&&!(m.hp>0&&ents.includes(m)&&isFoe(m.team,e.team)&&(e.team||seen(m))&&reach(m)))m=e.mark=null;
@@ -541,7 +550,7 @@ const tooClose=(e,v)=>dist(e,v)-v.r-e.r<(stat(e).minRange||0);
 const threat=x=>isUnit(x)||x.kind=='turret';
 function engage(e,v,dt){if(tooClose(e,v))return;e.engaged=true;e.aimT=.5;e.aim+=dt;if(e.aim>=(stat(e).delay||0)&&e.cd<=0)fire(e,v)}
 function reveal(e,v){if(isFoe(e.team,0)&&!isFoe(v.team,0))e.reveal=time+2.5}
-function damage(e,v,f,direct){reveal(e,v);const d=stat(e),bonus=!isUnit(v)?(e.kind=='heavytank'&&up(e.team,'siege')?10:0):DEF[v.kind].tank?(direct?d.vsVeh||0:0):d.vsInf||0;v.hp-=d.hits*Math.max(CFG.minHit,attackOf(e)+bonus-armorOf(v))*f;hurt(v);if(v.hp<=0&&!v.dead&&isFoe(e.team,v.team)){v.dead=1;e.kills=(e.kills||0)+1}}
+function damage(e,v,f,direct){reveal(e,v);const d=stat(e),bonus=!isUnit(v)?(e.kind=='heavytank'&&up(e.team,'siege')?10:0):DEF[v.kind].tank?(direct?d.vsVeh||0:0):d.vsInf||0;v.hp-=d.hits*Math.max(CFG.minHit,attackOf(e)+bonus-armorOf(v))*f;hurt(v);if(v.hp<=0&&!v.dead&&isFoe(e.team,v.team)){v.dead=1;e.kills=(e.kills||0)+1;if(isUnit(v)&&recording())S[e.team].kill++}}
 function fire(e,v){const d=stat(e);e.cd=d.rate;e.lock=null;e.rest=CFG.recovery+(d.burst?.12*(d.hits-1):0);e.fc=(e.fc||0)+1;e.kick=1;e.ft=v.id;if(d.burst){e.volley={n:d.hits,t:0,v,real:true};return}shot(e,v);damage(e,v,1,true);
  if(d.splash)for(const x of ents)if(x!==v&&x!==e){const r=Math.max(0,dist(x,v)-(isUnit(x)?0:x.r));if(r<=d.splash)damage(e,x,1-.5*r/d.splash)}
  if(isFoe(e.team,v.team))for(const u of ents)if(u!==v&&u.team==v.team&&isUnit(u)&&!u.order&&dist(u,v)<14)u.order={t:'attack',e,auto:true};
@@ -721,6 +730,26 @@ function renderSel(){
 function infoPress(b,shift){if(b.id=='tabbtn'){tabI++;sub='';sig=null;isig='';return}
  const u=sel.find(e=>e.id==b.dataset.id);if(u)setSel(shift?sel.filter(e=>e!==u):[u])}
 $('info').onpointerdown=ev=>{const b=ev.target.closest('button');if(b&&ev.button==0){ev.preventDefault();infoPress(b,ev.shiftKey)}};
+
+let guestEnd=null;
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function showEnd(title){$('endt').textContent=title;$('end').style.display='block';endShown=1;document.exitPointerLock?.();renderStats()}
+function renderStats(){const guest=mode=='guest',len=guest?guestEnd?.t:endT??time,done=guest?guestEnd?.f:endT!==null;
+ if(guest&&!guestEnd){$('stats').textContent='Waiting for match stats from the host…';return}
+ const ids=[...Array(mode=='solo'?2:np).keys()],ai=i=>mode=='solo'&&i==1;
+ const name=i=>mode=='solo'?(i?'AI':'You'):PN[colors[i]]+(i==(guest?slot:0)?' (you)':'');
+ const line=(label,f)=>`<tr><th>${label}</th>${ids.map(i=>`<td>${f(S[i],i)}</td>`).join('')}</tr>`;
+ const order=d=>{const rows=[];for(const[t,pop,n]of d.log){const l=rows[rows.length-1];if(l&&l.n==n)l.c++;else rows.push({t,pop,n,c:1})}
+  return rows.map(r=>`<li><span>${clock(r.t)}</span><span>${r.pop}</span>${r.n}${r.c>1?' ×'+r.c:''}</li>`).join('')||'<li>Nothing built</li>'};
+ const old=$('stats').querySelector('.orders'),top=old?old.scrollTop:0;
+ $('stats').innerHTML=`<p>Game length ${clock(len)}${done?'':' (match still in progress)'}</p>
+ <table><tr><th></th>${ids.map(i=>`<th>${name(i)}</th>`).join('')}</tr>
+ ${line('Crystals collected',(d,i)=>ai(i)?'–':Math.floor(d.cry))}${line('Energy collected',(d,i)=>ai(i)?'–':Math.floor(d.en))}
+ ${line('Units trained',d=>d.made)}${line('Units lost',d=>d.lost)}${line('Units killed',d=>d.kill)}</table>
+ ${mode=='solo'?'<small>The AI builds without collecting resources.</small>':''}
+ <b>Build order, first 3 minutes</b><small>time · supply · started</small>
+ <div class="orders">${ids.map(i=>`<div><b>${name(i)}</b><ol>${order(S[i])}</ol></div>`).join('')}</div>`;
+ $('stats').querySelector('.orders').scrollTop=top}
 
 let gsig='';
 function showGroups(){const list=[...'1234567890'].map(n=>[n,(groups[n]||[]).filter(u=>u.hp>0&&ents.includes(u))]).filter(g=>g[1].length);
@@ -941,7 +970,10 @@ function asGuest(g,fn){const swap=()=>{ents.forEach(e=>e.team=sw(e.team,g));cons
 const K=()=>Object.keys(DEF),r1=v=>Math.round(v*10)/10;
 function row(e){const o=e.order&&e.order.auto?e.order.next:e.order,q=e.research;
  return[e.id,K().indexOf(e.kind),e.team,r1(e.pos.x),r1(e.pos.z),r1(e.m.rotation.y),Math.ceil(e.hp),Math.round(e.prog*100),e.fc||0,e.ft||0,e.queue.map(u=>K().indexOf(u)),r1(e.t),q?[q.k,r1(q.t),q.dur]:0,e.rally?[r1(e.rally.x),r1(e.rally.z)]:0,e.team&&o&&o.t!='hold'?[o.t,r1((o.e?o.e.pos:o).x),r1((o.e?o.e.pos:o).z)]:0,e.max,e.team&&e.wp?e.wp.map(w=>[w.t,r1((w.e?w.e.pos:w).x),r1((w.e?w.e.pos:w).z)]):0,e.kills||0,e.rq?e.rq.map(j=>j.k):0]}
-function hostStep(dt){for(let g=1;g<np;g++){P[g].money+=(CFG.baseIncome+P[g].hqLvl*CFG.hqBonus+owned(g)*CFG.pointBonus)*dt;P[g].energy+=ents.filter(e=>e.team==g&&e.kind=='reactor'&&e.prog>=1).length*CFG.reactorRate*dt}
+function hostStep(dt){for(let g=1;g<np;g++){const c=(CFG.baseIncome+P[g].hqLvl*CFG.hqBonus+owned(g)*CFG.pointBonus)*dt,n=ents.filter(e=>e.team==g&&e.kind=='reactor'&&e.prog>=1).length*CFG.reactorRate*dt;P[g].money+=c;P[g].energy+=n;if(recording()&&count<=0){S[g].cry+=c;S[g].en+=n}}
+ // once any headquarters has fallen, send everyone the stats (immediately, then once a second)
+ const hqs=ents.filter(e=>e.kind=='hq'&&e.hp>0).length;
+ if(count<=0&&hqs<np&&((statT-=dt)<=0||hqs!=hqsLeft)){statT=1;hqsLeft=hqs;guests.forEach(to=>S.slice(0,np).forEach((d,i)=>room.emit('snap',{to,st:{i,d,t:endT??time,f:endT!==null}}).catch(()=>{})))}
  ready2=guests.every((_,i)=>rdy[i+1]);
  if((sendT-=dt)>0)return;sendT=np>2?.15:.1;const now=performance.now(),chunks=[[]],ids=[];let size=0;
  for(const e of ents){ids.push(e.id);const x=row(e),str=JSON.stringify(x),old=sent[e.id];if(ready2&&old&&(old.str===str||now-old.at<0)&&now-old.at<1000)continue;sent[e.id]={str,at:now};
@@ -969,6 +1001,7 @@ function onSnap(msg){const d=msg.data;if(hosting||!peer||msg.peer!==peer||!d||d.
  if(d.lob){if(!mode){lob=d.lob;inLobby=lob.list.some(p=>p.id===myId());renderLobby()}return}
  if(d.closed){if(!mode)leaveLobby('The host closed the lobby.');return}
  if(d.full){if(!inLobby){peer=null;$('mpmsg').textContent='That lobby is full.'}return}
+ if(d.st){S[d.st.i]=d.st.d;guestEnd={t:d.st.t,f:d.st.f};if(over)renderStats();return}
  if(d.s<seq)return;seq=d.s;
  if(mode!='guest'){for(const r of d.e)pre[r[0]]=r;if(!gmap||!d.ids||!d.ids.every(id=>pre[id]))return;slot=d.slot;ally=d.ally;np=d.n;colors=d.col;netFacs=d.fac||[];start('guest');applyMap({s:[],p:gmap.p,t:gmap.t},'guest');setSel([]);[focus.x,focus.z]=gmap.s[slot];applySnap(d.ids.map(id=>pre[id]))}
  got=time;if(d.p){[money,energy,hqLvl,atk,arm,vatk,varm,barm,siege]=d.p;pend=pend.filter(c=>c.n>d.ack);d.cp.forEach(([v,o,by],i)=>{Object.assign(points[i],{v,owner:o<0?-1:sw(o,slot),by:by<0?-1:sw(by,slot)})});if(d.ts)ping=Math.round(performance.now()-d.ts)}
@@ -982,7 +1015,7 @@ async function connect(){room=await window.claude?.use?.('room')||window.peerRoo
  $('mpmsg').textContent='Host a game, or join one listed below.';$('host').disabled=$('host3').disabled=$('host4').disabled=false;
  room.on('cmd',onCmd,()=>{});room.on('snap',onSnap,()=>{});
  room.onPeers(({peers,left})=>{lobbyLeft(left);if(mode=='host')for(const l of left){const g=guests.indexOf(l.peer)+1;if(g)for(const e of ents)if(e.team==g&&e.kind=='hq')e.hp=0}
-  if(mode=='guest'&&left.some(p=>p.peer===peer)){over=true;$('endt').textContent='Your opponent left the game.';$('end').style.display='block'}
+  if(mode=='guest'&&left.some(p=>p.peer===peer)){over=true;showEnd('Your opponent left the game.')}
   const list=$('games');list.innerHTML='';for(const p of peers)if(p.presence.host&&!p.sameTab){const b=document.createElement('button');b.textContent='Join game '+p.peer.slice(0,4);b.onclick=()=>{hosting=false;room.presence({host:null});peer=p.peer;const ask=()=>{if(!mode&&!inLobby&&peer){room.emit('cmd',{to:peer,join:1}).catch(()=>{$('mpmsg').textContent='You need Contributor access to play. Ask the owner.'});setTimeout(ask,1000)}};ask()};list.appendChild(b)}},()=>{})}
 connect();
 const DMAP={s:[[-39,39],[39,-39],[-39,-39],[39,39]],p:[[0,0],[-39,-39],[39,39]],t:[]};
@@ -1067,13 +1100,15 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  focus.x=Math.max(-60,Math.min(60,focus.x));focus.z=Math.max(-60,Math.min(60,focus.z));
  cam.position.set(focus.x,zoom,focus.z+zoom*.75);cam.lookAt(focus.x,0,focus.z);
  if(mode=='host')hostStep(dt);if(count>0&&!paused){count-=dt;$('count').textContent=count>0?Math.ceil(count):''}
- if((!over||mode=='host')&&mode&&mode!='edit'&&!paused&&!(count>0)){time+=dt;if(mode=='guest')guestStep(dt);else{money+=income()*dt;energy+=reactors()*CFG.reactorRate*dt;ents.forEach(e=>update(e,dt));separate(dt);capture(dt);if(mode=='solo')enemy(dt);for(const e of ents)if(!ents.some(h=>h.kind=='hq'&&h.hp>0&&!isFoe(h.team,e.team)))e.hp=0}
+ if((!over||mode=='host')&&mode&&mode!='edit'&&!paused&&!(count>0)){time+=dt;if(mode=='guest')guestStep(dt);else{money+=income()*dt;energy+=reactors()*CFG.reactorRate*dt;if(recording()){S[0].cry+=income()*dt;S[0].en+=reactors()*CFG.reactorRate*dt}ents.forEach(e=>update(e,dt));separate(dt);capture(dt);if(mode=='solo')enemy(dt);for(const e of ents)if(!ents.some(h=>h.kind=='hq'&&h.hp>0&&!isFoe(h.team,e.team))){e.hp=0;e.wiped=1}
+   const hq=ents.filter(h=>h.kind=='hq'&&h.hp>0);if(recording()&&!hq.some(a=>hq.some(b=>isFoe(a.team,b.team))))endT=time}
   for(const e of ents){e.alarm-=dt;if(e.flash>0||e.lit){e.flash-=dt;const on=e.flash>0;e.m.traverse(m=>m.material&&m.material.emissive&&m.material.emissive.setHex(on?0xaa2222:0));e.lit=on}}
   for(const e of ents){if(e.bar){const f=Math.max(.001,e.hp/e.max);e.bar.scale.x=f;e.bar.position.x=-(1-f)*e.barW/2;e.hpg.rotation.y=-e.m.rotation.y}if(e.pbar){const g=progress(e);e.pbar.visible=g!==null;e.pbar.scale.x=Math.max(.01,g)}if(DEF[e.kind].build)e.m.scale.y=.3+.7*e.prog}
-  for(const e of ents.filter(e=>e.hp<=0)){die(e);if(!isUnit(e))navVer++}
+  for(const e of ents.filter(e=>e.hp<=0)){if(isUnit(e)&&!e.wiped&&recording())S[e.team].lost++;die(e);if(!isUnit(e))navVer++}
   ents=ents.filter(e=>e.hp>0);if(sel.some(e=>e.hp<=0))setSel(sel.filter(e=>e.hp>0));
   const mine=ents.some(e=>e.kind=='hq'&&!isFoe(e.team,0)),theirs=ents.some(e=>e.kind=='hq'&&isFoe(e.team,0));
-  if(!over&&(!mine||!theirs)){over=true;$('endt').textContent=theirs?'Your headquarters fell.':'Victory! The enemy base is destroyed.';$('end').style.display='block'}}
+  if(!over&&(!mine||!theirs)){over=true;showEnd(theirs?'Your headquarters fell.':'Victory! The enemy base is destroyed.')}}
+ if(over&&mode!='guest'&&endShown&&endT===null&&(endShown+=dt)>2){endShown=1;renderStats()}
  animate(paused?0:dt);for(let i=shots.length-1;i>=0;i--){const q=shots[i];if(paused)continue;if(q.v)q.l.position.addScaledVector(q.v,dt);if((q.t-=dt)<=0){scene.remove(q.l);if(q.own)q.l.geometry.dispose();shots.splice(i,1);if(q.boom)boom(q.boom)}}
  updateFog(dt);drawPoints();drawFloats(paused?0:dt);drawOrders();if(ghost){if(cur.on){const g=groundAt({clientX:cur.x,clientY:cur.y});if(g)ghost.position.copy(snap(g))}tint()}hud();drawMap();R.render(scene,cam)}
 say('Click the map to lock the cursor (Esc frees it). Select your HQ to build.');
